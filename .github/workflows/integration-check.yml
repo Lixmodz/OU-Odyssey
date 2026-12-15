@@ -47,9 +47,9 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
           fi
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --channel=3 --install "platforms;android-37.0"
-          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          "$SDKMANAGER" --channel=3 --install "platforms;android-37"
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
       - name: Resolve and compile OU Android app module
         run: |
-          vendor/nx2arm/android/gradlew --project-dir vendor/nx2arm/android projects --console=plain
-          vendor/nx2arm/android/gradlew --project-dir vendor/nx2arm/android :app:assembleDebug -PnoPayload --console=plain
+          vendor/nx2arm/android/gradlew --project-dir . projects --console=plain
+          vendor/nx2arm/android/gradlew --project-dir . :app:assembleDebug -PnoPayload --console=plain
