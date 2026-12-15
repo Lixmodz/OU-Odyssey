@@ -62,7 +62,8 @@ jobs:
           cp android/app/src/main/java/org/nxnative/android/SetupActivity.java "$JAVA_DIR/SetupActivity.java"
           python - <<'PY'
           from pathlib import Path
-          p = Path("$RUNNER_TEMP/droidplay-core/dm/android/apk/AndroidManifest.xml")
+          import os
+          p = Path(os.environ["RUNNER_TEMP"]) / "droidplay-core/dm/android/apk/AndroidManifest.xml"
           s = p.read_text()
           old = '<activity android:name="org.nxnative.android.Launcher" android:exported="true"'
           new = '<activity android:name="org.nxnative.android.SetupActivity" android:exported="true"'
