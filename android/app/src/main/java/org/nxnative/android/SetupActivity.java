@@ -60,7 +60,8 @@ public final class SetupActivity extends Activity {
         TextView preparedTitle=text("Comprobación de carpeta ya preparada",17,WHITE,true); preparedTitle.setPadding(0,dp(20),0,dp(6)); root.addView(preparedTitle);
         TextView preparedDesc=text("Para revisar una carpeta que ya contiene archivos adaptados para Android. No extrae ni modifica paquetes.",12,MUTED,false); root.addView(preparedDesc);
         Button preparedButton=new Button(this); preparedButton.setText("Seleccionar carpeta preparada"); preparedButton.setAllCaps(false); preparedButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickFolder(PREPARED_FOLDER);}}); root.addView(preparedButton,new LinearLayout.LayoutParams(-1,dp(48)));
-        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);\n        Button importPrepared=new Button(this); importPrepared.setText("Importar carpeta preparada al motor"); importPrepared.setAllCaps(false); importPrepared.setOnClickListener(new View.OnClickListener(){public void onClick(View v){copyPreparedFolder();}}); root.addView(importPrepared,new LinearLayout.LayoutParams(-1,dp(50)));
+        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);
+        Button importPrepared=new Button(this); importPrepared.setText("Importar carpeta preparada al motor"); importPrepared.setAllCaps(false); importPrepared.setOnClickListener(new View.OnClickListener(){public void onClick(View v){copyPreparedFolder();}}); root.addView(importPrepared,new LinearLayout.LayoutParams(-1,dp(50)));
         TextView note=text("Esta verificación solo comprueba acceso y formato. Todavía no extrae ni prepara el juego.",12,MUTED,false);
         note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
         Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
@@ -191,7 +192,7 @@ public final class SetupActivity extends Activity {
             if(c==null)throw new Exception("No se pudo leer una carpeta del origen.");
             while(c.moveToNext()){
                 String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
-                if(name==null||name.length()==0||name.equals(".")||name.equals("..")||name.indexOf('/')>=0||name.indexOf('\\\\')>=0)throw new Exception("Nombre de archivo o carpeta no válido.");
+                if(name==null||name.length()==0||name.equals(".")||name.equals("..")||name.indexOf('/')>=0||name.indexOf('\\')>=0)throw new Exception("Nombre de archivo o carpeta no válido.");
                 File out=new File(destination,name);
                 String canonical=out.getCanonicalPath(),root=destination.getCanonicalPath()+File.separator;
                 if(!canonical.startsWith(root))throw new Exception("Ruta fuera de la carpeta de destino.");
