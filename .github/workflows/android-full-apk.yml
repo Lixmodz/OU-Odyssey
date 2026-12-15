@@ -1,0 +1,123 @@
+name: OU-Odyssey full Android APK
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android build components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.3.13750724"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+
+      - name: Fetch pinned nx2ARM source
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git vendor/nx2arm
+          git -C vendor/nx2arm fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          git -C vendor/nx2arm checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          test "$(git -C vendor/nx2arm rev-parse HEAD)" = "ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+
+      - name: Stage nx2ARM runtime build sources
+        run: |
+          mkdir -p packaging/android-apk devtools docs
+          cp -a vendor/nx2arm/porter .
+          cp -a vendor/nx2arm/nxnative .
+          cp -a vendor/nx2arm/phone_tools .
+          cp -a vendor/nx2arm/packaging/android-apk/. packaging/android-apk/
+          cp vendor/nx2arm/devtools/build_edge_config.py devtools/
+          cp vendor/nx2arm/devtools/profiles_zip.py devtools/
+          cp vendor/nx2arm/docs/PORT_CHECKLIST.md docs/
+          cp vendor/nx2arm/requirements.txt ./nx2arm-requirements.txt
+          test -s packaging/android-apk/build_assets.py
+          test -s nxnative/dm/third_party/fusion-pixel-font/fusion-pixel-12px-proportional-zh_tw.nxpf
+
+      - name: Install Python build requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r nx2arm-requirements.txt
+
+      - name: Cache nx2ARM payload and toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            packaging/android-apk/.cache/payload-arm64.tar.gz
+            packaging/android-apk/.cache/toolchain
+            packaging/android-apk/.cache/debs
+            packaging/android-apk/.cache/.deb-cache
+          key: ou-odyssey-nx2arm-payload-v1
+
+      - name: Download public nixport rootfs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p packaging/android-apk/.cache
+          gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D packaging/android-apk/.cache
+          test -s packaging/android-apk/.cache/payload-arm64.tar.gz
+
+      - name: Build ARM64 toolchain
+        run: |
+          python packaging/android-apk/fetch_debs.py --out packaging/android-apk/.cache/debs --cache packaging/android-apk/.cache/.deb-cache glslc
+          python packaging/android-apk/build_toolchain.py --out packaging/android-apk/.cache/toolchain --cache packaging/android-apk/.cache --debs packaging/android-apk/.cache/debs
+
+      - name: Assemble complete phone payload
+        run: |
+          python packaging/android-apk/build_assets.py --out packaging/android-apk/.cache/assets --apk-out packaging/android-apk/.cache/apk-assets --payload packaging/android-apk/.cache/payload-arm64.tar.gz --toolchain packaging/android-apk/.cache/toolchain
+
+      - name: Build phone-side C# tools
+        run: |
+          export DOTNET="$(which dotnet)"
+          python packaging/android-apk/build_nx_extract.py
+          test -f packaging/android-apk/.cache/assets/tool/tools/nx_extract/nx_extract
+          test -f packaging/android-apk/.cache/assets/tool/tools/dmsh_xlate/dmsh_xlate.dll
+
+      - name: Build Vulkan loader and hooks
+        run: |
+          python packaging/android-apk/build_adrenotools.py --out packaging/android-apk/.cache/assets/tool/tools/adrenotools --jni-out packaging/android-apk/.cache/jniLibs/arm64-v8a
+          test -f packaging/android-apk/.cache/jniLibs/arm64-v8a/libadrenotools.so
+
+      - name: Finalize payload archive
+        run: |
+          python packaging/android-apk/build_assets.py --out packaging/android-apk/.cache/assets --apk-out packaging/android-apk/.cache/apk-assets --finalize
+          test -s packaging/android-apk/.cache/apk-assets/payload.pkg
+          test -s packaging/android-apk/.cache/apk-assets/payload-stamp
+          test -s packaging/android-apk/.cache/apk-assets/manifest.json
+
+      - name: Assemble OU-Odyssey APK with full payload
+        run: |
+          rm -f app/build/outputs/apk/debug/*.apk
+          ./gradlew :app:assembleDebug --console=plain
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ou-odyssey-full-nx2arm-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
