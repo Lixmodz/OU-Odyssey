@@ -51,6 +51,18 @@ INSERT = """            // OU-ODYSSEY QUICK LAUNCH CONTROLS
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        TextButton(
+                            enabled = !port.running,
+                            onClick = { tab = Tab.BUILDS.ordinal },
+                        ) {
+                            Text("RECOPILAR JUEGO")
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (selectedEntry?.pack != null && selectedTitleId.isNotBlank()) {
                             TextButton(
                                 enabled = !port.running,
@@ -91,6 +103,8 @@ def main() -> int:
         "onDrivers",
         "actions.onRunByTitleId(selectedTitleId)",
         "selectedEntry?.pack != null",
+        "tab = Tab.BUILDS.ordinal",
+        "Text(\"RECOPILAR JUEGO\")",
     ]
     missing = [token for token in required if token not in updated]
     if missing:
