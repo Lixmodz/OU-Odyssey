@@ -1,36 +1,30 @@
-name: OU-Odyssey nx2ARM profile validation
+name: OU-Odyssey Stage 1 - nx2ARM Android base
+
 on:
   push:
-    paths: [".github/workflows/android-launcher-shell.yml", "profiles/**", "docs/**", "scripts/**"]
+    paths:
+      - ".github/workflows/android-launcher-shell.yml"
+      - "scripts/validate_nx2arm_android_base.sh"
+      - "profiles/**"
+      - "docs/**"
   pull_request:
-    paths: ["profiles/**", "scripts/**"]
+    paths:
+      - "scripts/validate_nx2arm_android_base.sh"
+      - "profiles/**"
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  validate-odyssey-profile:
+  validate-nx2arm-android-base:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch pinned nx2ARM source
+      - name: Fetch pinned nx2ARM Android source
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git "$RUNNER_TEMP/nx2arm"
-          git -C "$RUNNER_TEMP/nx2arm" fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
-          git -C "$RUNNER_TEMP/nx2arm" checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
-      - name: Verify Odyssey profile against nx2ARM
-        run: |
-          set -euo pipefail
-          UP="$RUNNER_TEMP/nx2arm/nxnative/dm/games/0100000000010000"
-          LOCAL="profiles/0100000000010000"
-          test -s "$UP/game.tsv"
-          test -s "$UP/android.tsv"
-          grep -q $'^title_id\t0100000000010000$' "$UP/game.tsv"
-          grep -q $'^status\tplayable$' "$UP/android.tsv"
-          grep -q $'^package\torg.nx2a.supermarioodyssey$' "$UP/android.tsv"
-          grep -q $'^core_preempt\ton$' "$UP/game.tsv"
-          grep -q $'^title_id\t0100000000010000$' "$LOCAL/game.tsv"
-          grep -q $'^status\tplayable$' "$LOCAL/android.tsv"
-          grep -q $'^package\torg.nx2a.supermarioodyssey$' "$LOCAL/android.tsv"
-          grep -q 'zFitness/nx2arm' "$LOCAL/game.tsv"
-          echo "Odyssey profile identity and upstream availability verified."
-          echo "Profile validation only; no APK build or OU launcher runtime test."
+          git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git vendor/nx2arm
+          git -C vendor/nx2arm fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          git -C vendor/nx2arm checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+      - name: Validate Android runtime structure and phone porter entry point
+        run: bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
