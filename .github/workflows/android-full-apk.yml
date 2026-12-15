@@ -9,6 +9,7 @@ on:
       - 'scripts/validate_ou_odyssey_apk.py'
       - 'scripts/stage_nx2arm_android_app.sh'
       - 'scripts/validate_ou_odyssey_profile.py'
+      - 'scripts/validate_ou_odyssey_manifest.py'
       - 'profiles/0100000000010000/**'
 
 permissions:
@@ -78,6 +79,9 @@ jobs:
 
       - name: Stage OU Android app manifest and nx2ARM sources
         run: bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
+
+      - name: Validate staged Android launcher manifest
+        run: python scripts/validate_ou_odyssey_manifest.py
 
       - name: Install Python build requirements
         run: |
