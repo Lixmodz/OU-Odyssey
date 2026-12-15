@@ -17,12 +17,15 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
+import android.os.ParcelFileDescriptor;
 import java.util.Locale;
 
 public final class SetupActivity extends Activity {
     private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6;
     private SharedPreferences prefs;
-    private TextView gameStatus, keysStatus, fwStatus, driverStatus;
+    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus;
     private static final int BG=0xFF0B1712, PANEL=0xFF14271E, GREEN=0xFF39C879, WHITE=0xFFF3F7F4, MUTED=0xFF9BAFA3;
 
     @Override public void onCreate(Bundle b) {
@@ -42,7 +45,9 @@ public final class SetupActivity extends Activity {
         keysStatus=card(root,"2. Prod Keys","Selecciona tu archivo prod.keys.","Seleccionar Prod Keys",new View.OnClickListener(){public void onClick(View v){pickFile(KEYS);}});
         fwStatus=card(root,"3. Firmware","Selecciona el archivo o la carpeta del firmware.","Seleccionar Firmware",new View.OnClickListener(){public void onClick(View v){chooseFirmware();}});
         driverStatus=card(root,"4. Driver Vulkan","Selecciona el paquete del driver (.zip) o una biblioteca compatible (.so).","Importar Driver Vulkan",new View.OnClickListener(){public void onClick(View v){pickFile(DRIVER);}});
-        TextView note=text("Los archivos elegidos quedan vinculados a la app. La preparación e integración de los datos con el motor se habilitará en la siguiente etapa.",12,MUTED,false);
+        Button validate=new Button(this); validate.setText("Verificar archivos seleccionados"); validate.setAllCaps(false); validate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){validateInputs();}}); root.addView(validate,new LinearLayout.LayoutParams(-1,dp(50)));
+        validationStatus=text("Aún no se han verificado los archivos.",12,MUTED,false); validationStatus.setPadding(dp(4),dp(12),dp(4),dp(4)); root.addView(validationStatus);
+        TextView note=text("Esta verificación solo comprueba acceso y formato. Todavía no extrae ni prepara el juego.",12,MUTED,false);
         note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
         Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
         root.addView(test,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -107,6 +112,38 @@ public final class SetupActivity extends Activity {
         String name=prefs.getString(key+"_name",null);
         if(name==null){view.setText("○ No seleccionado");view.setTextColor(MUTED);}
         else{view.setText("✓ Seleccionado: "+name);view.setTextColor(GREEN);}
+    }
+    private void validateInputs(){
+        String game=prefs.getString("game",null), keys=prefs.getString("keys",null);
+        if(game==null||keys==null){validationStatus.setText("Falta seleccionar el juego y el archivo prod.keys.");validationStatus.setTextColor(0xFFFFB86B);return;}
+        try{
+            Uri gu=Uri.parse(game), ku=Uri.parse(keys);
+            if(prefs.getBoolean("game_folder",false)){
+                if(!containsGamePackage(gu)) throw new Exception("La carpeta no contiene NSP, XCI, NSZ, XCZ o NUP reconocible.");
+            }else{
+                String n=prefs.getString("game_name","");
+                String low=n.toLowerCase(Locale.ROOT);
+                if(!(low.endsWith(".nsp")||low.endsWith(".xci")||low.endsWith(".nsz")||low.endsWith(".xcz")||low.endsWith(".nup")))
+                    throw new Exception("El archivo seleccionado no tiene una extensión de paquete compatible.");
+                try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(gu,"r")){if(fd==null)throw new Exception("No se puede abrir el archivo del juego.");}
+            }
+            try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(ku,"r")){if(fd==null||fd.getStatSize()==0)throw new Exception("prod.keys está vacío o no se puede leer.");}
+            validationStatus.setText("✓ Juego y prod.keys accesibles. Firmware y driver son opcionales para el flujo base de DroidPlay.\n\nTodavía falta integrar el extractor y el empaquetador Android; esta prueba no significa que el juego ya esté recopilado.");
+            validationStatus.setTextColor(GREEN);
+        }catch(Exception e){validationStatus.setText("No se pudo validar: "+e.getMessage());validationStatus.setTextColor(0xFFFFB86B);}
+    }
+    private boolean containsGamePackage(Uri tree) throws Exception{
+        String docId=DocumentsContract.getTreeDocumentId(tree);
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
+        String[] cols={DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null)return false;
+            while(c.moveToNext()){
+                String n=c.getString(0); if(n==null)continue; String low=n.toLowerCase(Locale.ROOT);
+                if(low.endsWith(".nsp")||low.endsWith(".xci")||low.endsWith(".nsz")||low.endsWith(".xcz")||low.endsWith(".nup"))return true;
+            }
+        }
+        return false;
     }
     private TextView text(String s,int size,int color,boolean bold){
         TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
