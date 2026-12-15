@@ -1,95 +1,74 @@
-name: OU-Odyssey Android ARM64 engine
+name: OU-Odyssey nx2ARM Android integration
 on:
   push:
     paths:
       - ".github/workflows/android-engine.yml"
-      - "README.md"
-      - "docs/**"
+      - "app/**"
+      - "scripts/stage_nx2arm_android_app.sh"
+      - "scripts/validate_nx2arm_android_base.sh"
       - "profiles/**"
-      - "tools/**"
   pull_request:
     paths:
       - ".github/workflows/android-engine.yml"
+      - "app/**"
+      - "scripts/stage_nx2arm_android_app.sh"
+      - "scripts/validate_nx2arm_android_base.sh"
       - "profiles/**"
-      - "tools/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-android-engine:
+  nx2arm-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - name: Checkout OU-Odyssey
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
+      - uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Android SDK components
-        uses: android-actions/setup-android@v3
+      - name: Fetch pinned nx2ARM source
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git vendor/nx2arm
+          git -C vendor/nx2arm fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          git -C vendor/nx2arm checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          test "$(git -C vendor/nx2arm rev-parse HEAD)" = "ac679f3aa1a3d6b41d590e409c692a04e8734bf5"
+
+      - name: Validate and stage nx2ARM Android app
+        run: |
+          bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
+          bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
-      - name: Install NDK and CMake
+      - name: Install Android SDK platform
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "ndk;27.2.12479018" "cmake;3.31.6" "platforms;android-35" "build-tools;36.0.0"
-          echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          sdkmanager --channel=3 "platforms;android-37.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
-      - name: Fetch pinned DroidPlay Core
+      - name: Compile OU Android integration (no runtime payload)
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/enjoyerofslop/droidplay-core.git "$RUNNER_TEMP/droidplay-core"
-          git -C "$RUNNER_TEMP/droidplay-core" fetch --depth 1 origin f9c4792d9a86ba67381562739c069f40d037943f
-          git -C "$RUNNER_TEMP/droidplay-core" checkout --detach f9c4792d9a86ba67381562739c069f40d037943f
-          test "$(git -C "$RUNNER_TEMP/droidplay-core" rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+          vendor/nx2arm/android/gradlew --project-dir . :app:assembleDebug -PnoPayload --console=plain
 
-      - name: Stage the public Odyssey profile
-        run: |
-          mkdir -p "$RUNNER_TEMP/odyssey-profiles"
-          cp -a profiles/0100000000010000 "$RUNNER_TEMP/odyssey-profiles/"
-          test -s "$RUNNER_TEMP/odyssey-profiles/0100000000010000/game.tsv"
-
-      - name: Configure Android ARM64 engine
-        run: |
-          cmake -G Ninja \
-            -S "$RUNNER_TEMP/droidplay-core/dm/android" \
-            -B "$RUNNER_TEMP/odyssey-android-build" \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-29 \
-            -DANDROID_NDK="$ANDROID_NDK" \
-            -DGAME=0100000000010000 \
-            -DDM_GAMES_DIR="$RUNNER_TEMP/odyssey-profiles"
-
-      - name: Compile native Android libraries
-        run: |
-          cmake --build "$RUNNER_TEMP/odyssey-android-build" --parallel 2 \
-            --target dmhost_app nxloader adrenotools hook_impl main_hook
-          mkdir -p dist/android-arm64
-          find "$RUNNER_TEMP/odyssey-android-build" -type f \
-            \( -name 'libdmhost_0100000000010000.so' -o -name 'libnxloader.so' \
-            -o -name 'libadrenotools.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) \
-            -exec cp {} dist/android-arm64/ \;
-          test -s dist/android-arm64/libdmhost_0100000000010000.so
-          test -s dist/android-arm64/libnxloader.so
-          test -s dist/android-arm64/libadrenotools.so
-          "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h dist/android-arm64/libdmhost_0100000000010000.so
-
-      - name: Publish engine component artifact
+      - name: Upload integration APK
         uses: actions/upload-artifact@v4
         with:
-          name: ou-odyssey-android-arm64-engine
-          path: dist/android-arm64/
+          name: ou-odyssey-nx2arm-integration
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
