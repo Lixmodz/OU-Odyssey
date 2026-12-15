@@ -1,0 +1,21 @@
+name: OU-Odyssey integration checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate profiles
+        run: python3 tools/validate_profile.py
+      - name: Validate shell syntax
+        run: |
+          bash -n scripts/build_odyssey_android.sh
+          bash -n scripts/preflight_odyssey.sh
+      - name: Confirm upstream source instructions exist
+        run: test -s vendor/UPSTREAM.md
