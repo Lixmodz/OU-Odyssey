@@ -69,6 +69,9 @@ jobs:
           test -s packaging/android-apk/build_assets.py
           test -s nxnative/dm/third_party/fusion-pixel-font/fusion-pixel-12px-proportional-zh_tw.nxpf
 
+      - name: Stage OU Android app manifest and nx2ARM sources
+        run: bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
+
       - name: Install Python build requirements
         run: |
           python -m pip install --upgrade pip
