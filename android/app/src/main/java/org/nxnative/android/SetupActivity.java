@@ -155,12 +155,11 @@ public final class SetupActivity extends Activity {
             String report;
             try{
                 Set<String> paths=new HashSet<String>(); collectTreePaths(tree,DocumentsContract.getTreeDocumentId(tree),"",0,paths);
-                boolean codeDir=false, codeFile=false, romfs=false, metadata=false, control=false, icon=false, defaults=false, shaders=false; int files=0;
+                boolean fixups=false, romfs=false, metadata=false, control=false, icon=false, defaults=false, shaders=false; int files=0;
                 for(String p:paths){
                     String low=p.toLowerCase(Locale.ROOT);
                     if(!p.endsWith("/"))files++;
-                    if(low.equals("code/")||low.startsWith("code/"))codeDir=true;
-                    if(low.startsWith("code/")&&!low.endsWith("/"))codeFile=true;
+                    if(low.equals("code/main.fixups.tsv"))fixups=true;
                     if(low.equals("romfs.img")||low.startsWith("romfs/"))romfs=true;
                     if(low.equals("game.json"))metadata=true;
                     if(low.equals("control.nacp"))control=true;
@@ -169,14 +168,14 @@ public final class SetupActivity extends Activity {
                     if(low.startsWith("spv/"))shaders=true;
                 }
                 StringBuilder b=new StringBuilder("Carpeta revisada: ").append(files).append(" archivos detectados.\\n");
-                b.append(codeDir&&codeFile?"✓ Código Android en code/ detectado.":"✗ Falta code/ con archivos del módulo.").append("\\n");
+                b.append(fixups?"✓ code/main.fixups.tsv detectado.":"✗ Falta code/main.fixups.tsv (requisito del launcher).").append("\\n");
                 b.append(romfs?"✓ RomFS detectado.":"✗ No se detectó RomFS.img ni carpeta RomFS/.").append("\\n");
-                b.append(metadata?"✓ game.json encontrado.":"✗ Falta game.json.").append("\\n");
-                b.append(control?"✓ control.nacp encontrado.":"✗ Falta control.nacp.").append("\\n");
+                b.append(control?"✓ control.nacp encontrado.":"✗ Falta control.nacp (nombre y versión del juego).").append("\\n");
+                b.append(metadata?"✓ game.json encontrado.":"• game.json no detectado; se usa para metadatos adicionales de RomFS.").append("\\n");
                 b.append(icon?"✓ icon.jpg encontrado.":"• icon.jpg opcional/no detectado.").append("\\n");
                 b.append(defaults?"✓ defaults.txt encontrado.":"• defaults.txt opcional/no detectado.").append("\\n");
-                b.append(shaders?"✓ Carpeta spv/ detectada.":"• spv/ no detectada; el juego podría necesitar shaders capturados o generados por otro flujo.").append("\\n");
-                b.append("Estructura basada en el formato de instalación de DroidPlay: code/, spv/, RomFS.img o RomFS/, game.json y datos del launcher. La inspección no demuestra que el juego pueda arrancar."); 
+                b.append(shaders?"✓ Carpeta spv/ detectada.":"• spv/ no detectada.").append("\\n");
+                b.append("DroidPlay busca la carpeta en games/<ID>/ y requiere code/main.fixups.tsv y control.nacp para listarla. La APK también debe incluir libdmhost_<ID>.so. La inspección no demuestra que el juego pueda arrancar.");
                 report=b.toString();
             }catch(Exception e){report="No se pudo revisar la carpeta: "+e.getMessage();}
             final String result=report;
