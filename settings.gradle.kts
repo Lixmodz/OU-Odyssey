@@ -20,8 +20,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "OU-Odyssey"
 
-// Nx2Arm's Android build files are rooted here; set this before including the
-// OU app so Gradle resolves the included project against the final root directory.
-rootProject.projectDir = settingsDir.resolve("vendor/nx2arm/android")
+// Keep the repository root as the Gradle root. The nx2ARM Android wrapper
+// supplies the Gradle distribution; the OU Android module lives in ./app.
 include(":app")
-project(":app").projectDir = settingsDir.resolve("app")
+project(":app").projectDir = file("app")
