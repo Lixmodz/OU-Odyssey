@@ -123,7 +123,8 @@ public final class SetupActivity extends Activity {
                         ZipEntry e;byte[] buf=new byte[65536];
                         while((e=zip.getNextEntry())!=null){
                             String n=e.getName();String leaf=n.substring(n.lastIndexOf('/')+1);
-                            if(!e.isDirectory()&&leaf.toLowerCase(Locale.ROOT).endsWith(".so")){
+                            String ll=leaf.toLowerCase(Locale.ROOT);
+                            if(!e.isDirectory()&&ll.endsWith(".so")&&(ll.contains("vulkan")||ll.contains("freedreno")||ll.contains("turnip"))){
                                 String safe=leaf.replaceAll("[^A-Za-z0-9._-]","_");target=new File(dir,safe);
                                 try(FileOutputStream out=new FileOutputStream(target)){long total=0;int k;while((k=zip.read(buf))!=-1){total+=k;if(total>209715200L)throw new Exception("La biblioteca supera 200 MB.");out.write(buf,0,k);}}
                                 break;
