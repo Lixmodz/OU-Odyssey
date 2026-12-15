@@ -1,22 +1,40 @@
-# Estado de APK Android — OU-Odyssey
+# Estado del APK Android — OU-Odyssey
 
-## Motor nativo verificado
+## Motor y APK completo
 
-El workflow `android-engine.yml` compila el motor Android ARM64 del upstream DroidPlay Core fijado en:
-- Repositorio: `enjoyerofslop/droidplay-core`
-- Commit: `f9c4792d9a86ba67381562739c069f40d037943f`
-- Title ID del perfil: `0100000000010000`
+- Motor integrado: **nx2ARM**, upstream `zFitness/nx2arm`.
+- Revisión fijada: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
+- Paquete Android: `com.lixmodz.ouodyssey`.
+- ABI nativa: `arm64-v8a`.
+- API mínima: 28; target SDK: 28, requisito deliberado del runtime nx2ARM para ejecutar sus herramientas Linux dentro del espacio privado de la app.
+- El workflow `android-full-apk.yml` completó la compilación integral el 15-12-2026. El artefacto `ou-odyssey-full-nx2arm-apk` se publicó en el run `49662721732` (276,831,101 bytes como archivo de artefacto).
 
-El artefacto `ou-odyssey-android-arm64-engine` se descargó y se inspeccionó. Contiene cinco bibliotecas ELF64 AArch64 para Android API 29: el host de Odyssey, el loader, libadrenotools y sus dos hooks.
+## Entorno y dependencias incluidas
 
-## APK shell
+El APK completo empaqueta:
+- `payload.pkg`, el entorno ARM64 comprimido (rootfs y árbol de herramientas).
+- `payload-stamp` y `manifest.json`, usados por la app para identificar y preparar el entorno.
+- Toolchain ARM64 y utilidades del porter, incluyendo las herramientas auxiliares .NET.
+- Biblioteca JNI `libadrenotools.so` para la ruta Vulkan/AdrenoTools.
+- Fuentes y recursos Android nx2ARM, con la pantalla inicial OU vertical y el motor/juego en orientación horizontal.
 
-El workflow `android-launcher-shell.yml` intenta empaquetar las bibliotecas con el empaquetador oficial `dm/android/tools/build_apk.py`, las clases Java y el módulo sintético de autoprueba de DroidPlay Core.
+En el primer uso, nx2ARM prepara el entorno dentro del almacenamiento privado de la app y comprueba el espacio necesario antes de extraerlo. La biblioteca y las tareas de preparación usan los permisos Android definidos por el upstream, incluidos acceso a archivos, red y servicio en primer plano.
 
-Si termina correctamente, `OU-Odyssey-Launcher-Shell.apk` será una APK instalable de prueba del launcher/runtime. **No contiene los datos del juego, módulos reescritos ni shaders de Super Mario Odyssey**, así que no debe presentarse como una versión jugable del juego. Sirve para validar instalación, apertura del launcher y autoprueba del runtime.
+## Validación añadida en Etapa 2
 
-## Lo que todavía falta para jugar
+El script `scripts/validate_ou_odyssey_apk.py` verifica después de compilar:
+- Presencia y tamaño del payload, sello y manifiesto.
+- Tamaño desempaquetado declarado por el manifiesto.
+- JNI y ABI arm64-v8a.
+- applicationId, etiqueta, API mínima y permisos esenciales.
 
-El empaquetador oficial `scripts/build_android_from_nsp.py` necesita preparar localmente los archivos del juego: extraer la versión elegida, reescribir los módulos para Android, traducir shaders a SPIR-V y organizar RomFS/DLC. El workflow público no recibe ni almacena copias del juego, claves, firmware o archivos privados.
+El workflow ejecuta esa validación antes de publicar el artefacto. Un resultado verde confirma el contrato de empaquetado; no sustituye la instalación ni la prueba en el teléfono.
 
-La siguiente fase es una ruta de preparación local en Android y una forma segura de importar el resultado al launcher. No se debe afirmar compatibilidad jugable hasta probar el arranque y una partida en un dispositivo real.
+## Lo que todavía no se ha demostrado
+
+- Instalación y primer desempaquetado en el POCO F7 Ultra.
+- Concesión real de permisos y espacio disponible suficiente en el dispositivo.
+- Detección y funcionamiento Vulkan en el teléfono.
+- Preparación local del contenido del juego y arranque de una partida.
+
+No se han incluido archivos privados del juego, claves ni firmware en CI. No se afirma que el juego ya sea jugable hasta superar las pruebas en dispositivo.
