@@ -18,7 +18,13 @@ jobs:
           bash -n scripts/build_odyssey_android.sh
           bash -n scripts/preflight_odyssey.sh
           bash -n scripts/fetch_droidplay_core.sh
-      - name: Confirm upstream source pin
-        run: grep -q 'f9c4792d9a86ba67381562739c069f40d037943f' scripts/fetch_droidplay_core.sh
+      - name: Fetch the exact DroidPlay Core release
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/enjoyerofslop/droidplay-core.git "$RUNNER_TEMP/droidplay-core"
+          git -C "$RUNNER_TEMP/droidplay-core" fetch --depth 1 origin f9c4792d9a86ba67381562739c069f40d037943f
+          git -C "$RUNNER_TEMP/droidplay-core" checkout --detach f9c4792d9a86ba67381562739c069f40d037943f
+          test "$(git -C "$RUNNER_TEMP/droidplay-core" rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+      - name: Check build wrapper against upstream CLI
+        run: python3 tools/check_upstream_contract.py "$RUNNER_TEMP/droidplay-core/scripts/build_android_from_nsp.py"
       - name: Confirm source instructions exist
         run: test -s vendor/UPSTREAM.md
