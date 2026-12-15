@@ -14,9 +14,10 @@
 
 - El módulo Gradle usa las fuentes Android y recursos Android de nx2ARM.
 - El manifiesto conserva como entrada real la `MainActivity` upstream y su filtro MAIN/LAUNCHER. Se eliminó una referencia a una `SetupActivity` sintética que no existe en el árbol Android upstream.
-- El script de staging ahora valida que el componente lanzador exista y conserve MAIN/LAUNCHER.
+- El script de staging conserva la `MainActivity` real y comprueba MAIN/LAUNCHER. Un segundo validador (`scripts/validate_ou_odyssey_manifest.py`) comprueba después del staging que haya exactamente una actividad MAIN/LAUNCHER exportada y que exista su fuente Kotlin/Java.
+- Se corrigieron cinco secuencias `\\n` literales que habían quedado dentro del YAML del workflow; ahora las rutas y el paso de validación son líneas YAML reales.
 - El workflow integral construyó el payload, toolchain ARM64, herramientas auxiliares .NET y biblioteca JNI AdrenoTools en una ejecución anterior.
-- Run completo exitoso: `49662721732`, commit `61d92e00d1328aea2a2587a98b782566fd73e686`.
+- Run completo exitoso anterior: `49665210989`, commit `10c229a573c099a7ea60f5ff374f556e360e4cf6`. Esta APK se generó antes de la corrección del launcher; no contiene la corrección más reciente.
 - Artefacto publicado: `ou-odyssey-full-nx2arm-apk`.
 
 ## Etapa 2 — Entorno Android y dependencias
@@ -39,7 +40,7 @@
 
 ## Etapa siguiente
 
-1. Ejecutar CI sobre el cambio de launcher y validar el manifiesto resultante.
+1. Confirmar una nueva ejecución de CI tras la reparación del YAML y validar el manifiesto resultante. La ejecución nueva todavía no está confirmada en el conector.
 2. Instalar la APK recién compilada y comprobar primer arranque, extracción del entorno, permisos y espacio libre.
 3. Revisar diagnósticos de Vulkan/Adreno.
 4. Completar el flujo local de preparación/importación y validar sus entradas sin cargar contenido privado a CI.
