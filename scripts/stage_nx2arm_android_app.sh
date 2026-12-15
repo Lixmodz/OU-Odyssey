@@ -40,23 +40,11 @@ for activity in app.findall("activity"):
         break
 if main is None:
     raise SystemExit("Could not find nx2ARM MainActivity in upstream manifest")
-for intent in list(main.findall("intent-filter")):
-    main.remove(intent)
-main.set(A + "exported", "false")
-main.set(A + "screenOrientation", "portrait")
 
-for activity in list(app.findall("activity")):
-    if activity.get(A + "name") == "org.nxnative.android.SetupActivity":
-        app.remove(activity)
-
-setup = ET.SubElement(app, "activity")
-setup.set(A + "name", "org.nxnative.android.SetupActivity")
-setup.set(A + "exported", "true")
-setup.set(A + "screenOrientation", "portrait")
-setup.set(A + "theme", "@android:style/Theme.Material.NoActionBar")
-intent = ET.SubElement(setup, "intent-filter")
-ET.SubElement(intent, "action", {A + "name": "android.intent.action.MAIN"})
-ET.SubElement(intent, "category", {A + "name": "android.intent.category.LAUNCHER"})
+# MainActivity is the real application shell. Keep its upstream launcher intent
+# and never point Android at a synthetic SetupActivity that is not in the source tree.
+main.set(A + "exported", "true")
+main.set(A + "label", "OU-Odyssey")
 
 ET.indent(tree, space="    ")
 tree.write(target, encoding="utf-8", xml_declaration=True)
