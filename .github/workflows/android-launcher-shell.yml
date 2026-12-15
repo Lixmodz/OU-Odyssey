@@ -70,6 +70,11 @@ jobs:
           assert old in s, "Launcher activity declaration not found"
           s = s.replace(old, new, 1)
           s = s.replace('android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"', 'android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"', 1)
+          # SetupActivity is the entry screen, but it opens the original game library explicitly.
+          # Keep Launcher declared as a non-exported portrait activity so that handoff works.
+          launcher = '<activity android:name="org.nxnative.android.Launcher" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density"/>'
+          assert '</application>' in s, "Application closing tag not found"
+          s = s.replace('</application>', launcher + '\\n    </application>', 1)
           p.write_text(s)
           PY
 
