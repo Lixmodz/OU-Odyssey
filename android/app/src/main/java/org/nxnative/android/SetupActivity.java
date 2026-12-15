@@ -21,6 +21,8 @@ import android.provider.DocumentsContract;
 import android.database.Cursor;
 import android.os.ParcelFileDescriptor;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -162,23 +164,65 @@ public final class SetupActivity extends Activity {
         else{view.setText("✓ Seleccionado: "+name);view.setTextColor(GREEN);}
     }
     private void validateInputs(){
-        String game=prefs.getString("game",null), keys=prefs.getString("keys",null);
-        if(game==null||keys==null){validationStatus.setText("Falta seleccionar el juego y el archivo prod.keys.");validationStatus.setTextColor(0xFFFFB86B);return;}
+        String game=prefs.getString("game",null);
+        if(game==null){validationStatus.setText("Selecciona primero el juego.");validationStatus.setTextColor(0xFFFFB86B);return;}
         try{
-            Uri gu=Uri.parse(game), ku=Uri.parse(keys);
+            Uri gu=Uri.parse(game); boolean needsKeys=true; boolean validGame=false;
             if(prefs.getBoolean("game_folder",false)){
-                if(!containsGamePackage(gu)) throw new Exception("La carpeta no contiene NSP, XCI, NSZ, XCZ o NUP reconocible.");
+                Set<String> paths=new HashSet<String>();
+                collectTreePaths(gu,DocumentsContract.getTreeDocumentId(gu),"",0,paths);
+                boolean dump=hasDumpLayout(paths);
+                boolean nup=hasPackage(paths,".nup");
+                boolean pkg=hasPackage(paths,".nsp")||hasPackage(paths,".xci")||hasPackage(paths,".nsz")||hasPackage(paths,".xcz");
+                validGame=dump||nup||pkg; needsKeys=!dump&&!nup;
+                if(!validGame)throw new Exception("No se encontró un NSP/XCI/NUP ni la estructura dump base/exefs + romfs o updates.");
             }else{
                 String n=prefs.getString("game_name","");
                 String low=n.toLowerCase(Locale.ROOT);
-                if(!(low.endsWith(".nsp")||low.endsWith(".xci")||low.endsWith(".nsz")||low.endsWith(".xcz")||low.endsWith(".nup")))
-                    throw new Exception("El archivo seleccionado no tiene una extensión de paquete compatible.");
-                try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(gu,"r")){if(fd==null)throw new Exception("No se puede abrir el archivo del juego.");}
+                if(low.endsWith(".nup")){validGame=true;needsKeys=false;}
+                else if(low.endsWith(".nsp")||low.endsWith(".xci")||low.endsWith(".nsz")||low.endsWith(".xcz"))validGame=true;
+                else throw new Exception("Formato no compatible. Usa NSP, XCI, NSZ, XCZ o NUP.");
+                try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(gu,"r")){if(fd==null||fd.getStatSize()<=0)throw new Exception("El archivo del juego está vacío o no se puede leer.");}
             }
-            try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(ku,"r")){if(fd==null||fd.getStatSize()==0)throw new Exception("prod.keys está vacío o no se puede leer.");}
-            validationStatus.setText("✓ Juego y prod.keys accesibles. Firmware y driver son opcionales para el flujo base de DroidPlay.\n\nTodavía falta integrar el extractor y el empaquetador Android; esta prueba no significa que el juego ya esté recopilado.");
+            if(needsKeys){
+                String keys=prefs.getString("keys",null);
+                if(keys==null)throw new Exception("Este formato necesita seleccionar prod.keys.");
+                try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(Uri.parse(keys),"r")){if(fd==null||fd.getStatSize()<=0)throw new Exception("prod.keys está vacío o no se puede leer.");}
+            }
+            validationStatus.setText("✓ Entrada del juego reconocida. "+(needsKeys?"prod.keys accesible.":"No se requieren prod.keys para NUP/dump preparado.")+" Firmware opcional; DroidPlay no lo consume en este flujo.\n\nEsto solo valida la entrada: aún falta portar el extractor, el empaquetador RomFS, el parcheador NSO y el traductor SPIR-V a Android.");
             validationStatus.setTextColor(GREEN);
         }catch(Exception e){validationStatus.setText("No se pudo validar: "+e.getMessage());validationStatus.setTextColor(0xFFFFB86B);}
+    }
+    private boolean hasPackage(Set<String> paths,String ext){
+        for(String p:paths)if(p.toLowerCase(Locale.ROOT).endsWith(ext))return true;
+        return false;
+    }
+    private boolean hasDumpLayout(Set<String> p){
+        boolean direct=p.contains("exefs/main.npdm")&&p.contains("exefs/main")&&p.contains("romfs/");
+        boolean base=p.contains("base/exefs/main.npdm")&&p.contains("base/exefs/main")&&p.contains("base/romfs/");
+        if(direct||base)return true;
+        for(String x:p)if(x.matches("updates/[0-9]+/exefs/main.npdm")){
+            String root=x.substring(0,x.indexOf("/exefs/"));
+            if(p.contains(root+"/exefs/main")&&p.contains(root+"/romfs/"))return true;
+        }
+        return false;
+    }
+    private void collectTreePaths(Uri tree,String parent,String prefix,int depth,Set<String> out) throws Exception{
+        if(depth>12)return;
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent);
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null)throw new Exception("No se pudo leer la carpeta seleccionada.");
+            while(c.moveToNext()){
+                String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
+                if(name==null)continue;
+                String path=prefix+name;
+                if("vnd.android.document/directory".equals(mime)){
+                    out.add(path+"/");
+                    if(id!=null)collectTreePaths(tree,id,path+"/",depth+1,out);
+                }else out.add(path);
+            }
+        }
     }
     private boolean containsGamePackage(Uri tree) throws Exception{
         return scanTree(tree,DocumentsContract.getTreeDocumentId(tree),0);
