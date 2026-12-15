@@ -10,7 +10,7 @@
 
 ## Etapa 1 — Motor Android y APK completo
 
-<badge>Completada en CI</badge>
+**Estado: completada en CI**
 
 - El módulo Gradle usa las fuentes Android y recursos de nx2ARM.
 - `scripts/stage_nx2arm_android_app.sh` genera el manifiesto OU y mantiene la pantalla inicial vertical; el motor conserva su orientación horizontal.
@@ -20,7 +20,7 @@
 
 ## Etapa 2 — Entorno Android y dependencias
 
-<badge color="success">Implementación de validación añadida</badge>
+**Estado: validación implementada; CI pendiente**
 
 - El APK contiene `assets/payload.pkg`, `assets/payload-stamp` y `assets/manifest.json`.
 - Incluye la JNI `libadrenotools.so` para `arm64-v8a`.
