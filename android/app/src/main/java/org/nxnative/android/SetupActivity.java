@@ -164,11 +164,11 @@ public final class SetupActivity extends Activity {
                     if(low.endsWith("romfs.img")||low.endsWith("romfs/"))romfs=true;
                     if(low.endsWith("game.json"))metadata=true;
                 }
-                StringBuilder b=new StringBuilder("Carpeta revisada: ").append(files).append(" archivos detectados.\\n");
-                b.append(patched?"✓ Módulo parcheado encontrado.":"✗ Falta main.patched.bin.").append("\\n");
-                b.append(fixups?"✓ Tabla fixups encontrada.":"✗ Falta main.fixups.tsv.").append("\\n");
-                b.append(romfs?"✓ RomFS detectado.":"✗ No se detectó RomFS.").append("\\n");
-                b.append(metadata?"✓ game.json encontrado.":"✗ Falta game.json.").append("\\n");
+                StringBuilder b=new StringBuilder("Carpeta revisada: ").append(files).append(" archivos detectados.\n");
+                b.append(patched?"✓ Módulo parcheado encontrado.":"✗ Falta main.patched.bin.").append("\n");
+                b.append(fixups?"✓ Tabla fixups encontrada.":"✗ Falta main.fixups.tsv.").append("\n");
+                b.append(romfs?"✓ RomFS detectado.":"✗ No se detectó RomFS.").append("\n");
+                b.append(metadata?"✓ game.json encontrado.":"✗ Falta game.json.").append("\n");
                 b.append("La inspección no demuestra que el juego pueda arrancar; solo identifica archivos.");
                 result=b.toString();
             }catch(Exception e){result="No se pudo revisar la carpeta: "+e.getMessage();}
