@@ -94,7 +94,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p packaging/android-apk/.cache
-          gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D packaging/android-apk/.cache
+          if [ ! -s packaging/android-apk/.cache/payload-arm64.tar.gz ]; then
+            gh release download payload-latest -R NixPort/nixport-rootfs -p payload-arm64.tar.gz -D packaging/android-apk/.cache
+          else
+            echo "Using cached ARM64 rootfs payload."
+          fi
           test -s packaging/android-apk/.cache/payload-arm64.tar.gz
 
       - name: Build ARM64 toolchain
