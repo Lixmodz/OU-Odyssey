@@ -1,6 +1,10 @@
 name: OU-Odyssey full Android APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-full-apk.yml'
 
 permissions:
   contents: read
