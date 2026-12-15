@@ -133,14 +133,20 @@ public final class SetupActivity extends Activity {
         }catch(Exception e){validationStatus.setText("No se pudo validar: "+e.getMessage());validationStatus.setTextColor(0xFFFFB86B);}
     }
     private boolean containsGamePackage(Uri tree) throws Exception{
-        String docId=DocumentsContract.getTreeDocumentId(tree);
-        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
-        String[] cols={DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        return scanTree(tree,DocumentsContract.getTreeDocumentId(tree),0);
+    }
+    private boolean scanTree(Uri tree,String parent,int depth) throws Exception{
+        if(depth>8) return false;
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent);
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
         try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
             if(c==null)return false;
             while(c.moveToNext()){
-                String n=c.getString(0); if(n==null)continue; String low=n.toLowerCase(Locale.ROOT);
+                String id=c.getString(0), n=c.getString(1), mime=c.getString(2);
+                if(n==null)continue;
+                String low=n.toLowerCase(Locale.ROOT);
                 if(low.endsWith(".nsp")||low.endsWith(".xci")||low.endsWith(".nsz")||low.endsWith(".xcz")||low.endsWith(".nup"))return true;
+                if("vnd.android.document/directory".equals(mime)&&id!=null&&scanTree(tree,id,depth+1))return true;
             }
         }
         return false;
