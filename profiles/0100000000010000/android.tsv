@@ -1,4 +1,7 @@
 graphics	nvn
+# Super Mario Odyssey Android profile copied from zFitness/nx2arm commit ac679f3aa1a3d6b41d590e409c692a04e8734bf5.
+# Upstream reports testing on Lenovo Legion Y700 TB322FC, Snapdragon 8 Elite / Adreno 830 / Android 16.
+# This is upstream compatibility evidence, not a claim that OU-Odyssey's current APK integrates the engine.
 status	playable
 tested	v393216 Lenovo Legion Y700 TB322FC (Snapdragon 8 Elite, Adreno 830, Android 16)
 package	org.nx2a.supermarioodyssey
