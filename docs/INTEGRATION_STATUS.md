@@ -5,47 +5,44 @@
 - Motor: **nx2ARM**, upstream `zFitness/nx2arm`.
 - Revisión fijada: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
 - Arquitectura de referencia: ComT-Deluxe adaptado a nx2ARM.
-- **No se usa DroidPlay Core ni Peanuts Native.** El workflow Android antiguo que descargaba DroidPlay fue reemplazado por uno que clona y compila la revisión fijada de nx2ARM.
+- No se usa Peanuts Native ni DroidPlay.
+- Title ID de Super Mario Odyssey: `0100000000010000`.
 
-## Perfil de Super Mario Odyssey
+## Etapa 1 — Motor Android y APK completo
 
-- Title ID: `0100000000010000`.
-- Perfil upstream: `nxnative/dm/games/0100000000010000`.
-- Estado declarado por upstream: `playable`.
-- Perfil Android upstream: `org.nx2a.supermarioodyssey`, ejecución horizontal.
-- Las pruebas upstream documentadas en otro dispositivo no demuestran compatibilidad de OU-Odyssey ni gameplay en el POCO F7 Ultra.
+<badge>Completada en CI</badge>
 
-## Qué está integrado y verificado en OU-Odyssey
+- El módulo Gradle usa las fuentes Android y recursos de nx2ARM.
+- `scripts/stage_nx2arm_android_app.sh` genera el manifiesto OU y mantiene la pantalla inicial vertical; el motor conserva su orientación horizontal.
+- El workflow integral construyó el payload, toolchain ARM64, herramientas auxiliares .NET y biblioteca JNI AdrenoTools.
+- Run completo exitoso: `49662721732`, commit `61d92e00d1328aea2a2587a98b782566fd73e686`.
+- Artefacto publicado: `ou-odyssey-full-nx2arm-apk`.
 
-- El módulo Gradle `:app` usa el proyecto Android nx2ARM como base de compilación.
-- El script `scripts/stage_nx2arm_android_app.sh` copia el árbol Java/Kotlin y recursos Android upstream y genera el manifiesto adaptado.
-- La actividad de inicio OU se mantiene vertical y abre la actividad principal nx2ARM. La actividad de juego conserva la orientación horizontal definida por upstream.
-- El perfil local de Odyssey conserva el Title ID `0100000000010000`.
-- La compilación CI del 15-12-2026 terminó correctamente: validación de la revisión, staging, resolución Gradle y `:app:assembleDebug -PnoPayload`.
-- El artefacto `ou-odyssey-debug-apk` fue publicado en el run `49651779215`.
+## Etapa 2 — Entorno Android y dependencias
 
-## Qué falta antes de llamarlo jugable
+<badge color="success">Implementación de validación añadida</badge>
 
-La compilación anterior se hizo con `-PnoPayload`. Por tanto, **no incluye el entorno completo que necesita nx2ARM**. La integración de fuentes Android sí compila, pero todavía no se ha demostrado el arranque del porter ni la preparación y ejecución de Odyssey.
+- El APK contiene `assets/payload.pkg`, `assets/payload-stamp` y `assets/manifest.json`.
+- Incluye la JNI `libadrenotools.so` para `arm64-v8a`.
+- La app conserva el contrato upstream: API mínima 28, almacenamiento privado ejecutable para las herramientas Linux y permisos de almacenamiento/red/servicio en primer plano.
+- nx2ARM prepara el entorno en el primer uso y valida el espacio antes de extraerlo.
+- Se añadió `scripts/validate_ou_odyssey_apk.py` y se conectó al workflow para comprobar el APK real después de Gradle y antes de subirlo.
+- La nueva validación de CI está pendiente de ejecutarse tras este cambio.
 
-Faltan las piezas de empaquetado que upstream genera mediante `packaging/android-apk/build_apk.sh` y `build_assets.py`, entre ellas:
+## Perfil del juego
 
-- Payload de entorno ARM64/rootfs y herramientas del porter.
-- Toolchain ARM64 y herramientas auxiliares compiladas para Android.
-- Runtime .NET y utilidades nativas que requiere el flujo upstream.
-- Biblioteca JNI del cargador Vulkan/AdrenoTools y assets asociados.
-- Perfiles y manifiestos de recursos en el formato que espera el runtime.
+- Perfil local: `profiles/0100000000010000`.
+- Perfil Android upstream: `org.nx2a.supermarioodyssey`, orientación horizontal.
+- El upstream documenta pruebas en Lenovo Legion Y700 con Snapdragon 8 Elite / Adreno 830 / Android 16. Eso es evidencia del upstream, no una prueba de OU-Odyssey en el POCO F7 Ultra.
 
-El workflow `.github/workflows/android-engine.yml` ahora valida y compila nx2ARM; no descarga ni integra DroidPlay. El APK que genera sigue siendo de integración sin payload.
+## Etapa siguiente
 
-## Próxima etapa técnica
+1. Verificar que el workflow nuevo pase la validación del APK final.
+2. Instalar el APK en el teléfono y comprobar el primer arranque, extracción del entorno, permisos y espacio libre.
+3. Revisar los diagnósticos de Vulkan/Adreno y corregir cualquier fallo real.
+4. Continuar con el flujo local de preparación/importación del juego y verificarlo sin cargar contenido privado a CI.
+5. Habilitar el lanzamiento solo cuando exista un paquete de salida válido y probar una partida real.
 
-1. Adaptar el empaquetado upstream para que produzca los assets y JNI que espera el módulo OU.
-2. Integrar esos resultados en el APK sin subir archivos privados del juego.
-3. Añadir validación explícita de entorno, perfil y resultado de preparación.
-4. Conectar el botón de ejecución únicamente cuando exista un paquete de salida válido.
-5. Verificar instalación, preparación y lanzamiento real en dispositivo. Una compilación verde no cuenta como prueba de gameplay.
+## Privacidad y límites
 
-## Orientación y privacidad
-
-La interfaz de biblioteca/recopilación debe permanecer vertical; la ejecución del juego debe poder pasar a horizontal. Los archivos personales del juego y los datos privados permanecen en el dispositivo. Esta integración no implementa descifrado ni evasión de protección de NSP/XCI.
+Los archivos del juego y otros datos privados permanecen en el dispositivo del usuario. CI solo construye el motor y el entorno público; no recibe copias del juego, claves ni firmware. No se implementa descifrado ni evasión de protecciones de NSP/XCI.
