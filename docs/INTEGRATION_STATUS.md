@@ -10,7 +10,7 @@
 
 ## Etapa 1 — Motor Android y APK completo
 
-**Estado: completada en CI**
+**Estado: corrección del launcher validada en el staging; APK integral en reconstrucción**
 
 - El módulo Gradle usa las fuentes Android y recursos Android de nx2ARM.
 - El manifiesto conserva como entrada real la `MainActivity` upstream y su filtro MAIN/LAUNCHER. Se eliminó una referencia a una `SetupActivity` sintética que no existe en el árbol Android upstream.
@@ -30,13 +30,14 @@
 - nx2ARM prepara el entorno en el primer uso y valida el espacio antes de extraerlo.
 - Se añadió `scripts/validate_ou_odyssey_apk.py` y se conectó al workflow para comprobar el APK real después de Gradle y antes de subirlo.
 - La validación de perfil de Odyssey y la validación de empaquetado se ejecutan en el workflow integral.
-- Los cambios recientes del staging/launcher requieren una nueva ejecución de CI y una instalación limpia para confirmarse.
+- Nueva ejecución integral `49670468858` (workflow `OU-Odyssey full Android APK`, run 15): validación de perfil, staging y validador del manifiesto pasaron; el payload ARM64 se está ensamblando. Aún no hay APK nueva publicada.
+- La etapa base Android `49670523186` terminó con éxito; la compilación del módulo en `49670523098` sigue en curso.
 
 ## Flujo local de biblioteca/importación
 
 La revisión fijada de nx2ARM ya incluye `LibraryFileScanner`, `LibraryOperationCoordinator` y el registro de paquetes portables. La importación upstream valida una carpeta de port terminado con `nx2a-data.json` y sus archivos de juego `RomFS/`; no equivale a importar directamente un NSP/XCI cifrado ni a descifrar base/update en el teléfono. Los archivos del usuario se mantienen localmente y la app puede registrar/olvidar una carpeta importada sin borrar su contenido.
 
-La siguiente revisión de esta etapa debe comprobar en la APK nueva que la interfaz de biblioteca exponga correctamente ese selector y que el validador rechace carpetas incompletas. No se añadirá una ruta que extraiga o descifre contenido protegido.
+La interfaz upstream sí expone el flujo: el botón `+` abre una explicación y después un selector de directorio (`PickerMode.DIR`); `AppRoot` llama a `LibraryState.importPack` en IO y muestra el resultado. `PortablePack.validate` rechaza carpetas sin manifiesto, con Title ID inválido o sin `RomFS/`. La prueba upstream `PortablePackTest` cubre estos casos. Falta comprobarlo en la APK instalada. No se añadirá una ruta que extraiga o descifre contenido protegido.
 
 ## Perfil del juego
 
@@ -46,7 +47,7 @@ La siguiente revisión de esta etapa debe comprobar en la APK nueva que la inter
 
 ## Etapa siguiente
 
-1. Confirmar una nueva ejecución de CI tras la reparación del YAML y validar el manifiesto resultante. La ejecución nueva todavía no está confirmada en el conector.
+1. Esperar a que termine `49670468858` y comprobar la APK integral y su artefacto.
 2. Instalar la APK recién compilada y comprobar primer arranque, extracción del entorno, permisos y espacio libre.
 3. Revisar diagnósticos de Vulkan/Adreno.
 4. Completar el flujo local de preparación/importación y validar sus entradas sin cargar contenido privado a CI.
