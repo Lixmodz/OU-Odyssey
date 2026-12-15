@@ -13,13 +13,13 @@ plugins {
 // The payload (the environment in one archive, the driver) is built by packaging/android-apk/build_assets.py and
 // staged outside the source tree: it is a few hundred megabytes and not committed. The working tree the build
 // stages the tool's tree in is .cache/assets; what goes into the APK is .cache/apk-assets.
-val assetsDir = rootProject.layout.projectDirectory.dir("../packaging/android-apk/.cache/apk-assets")
+val assetsDir = rootProject.layout.projectDirectory.dir("packaging/android-apk/.cache/apk-assets")
 
 // The Vulkan driver loader (libadrenotools.so), built by packaging/android-apk/build_adrenotools.py and staged
 // outside the source tree as well. It is the app's own native library: the host dlopens it by name, and the
 // Android linker looks a bare name up in LD_LIBRARY_PATH, in the caller's DT_RUNPATH and in the namespace's
 // default library paths — the app's native library folder is the only one of those the app controls.
-val jniLibsDir = rootProject.layout.projectDirectory.dir("../packaging/android-apk/.cache/jniLibs")
+val jniLibsDir = rootProject.layout.projectDirectory.dir("packaging/android-apk/.cache/jniLibs")
 
 // The app's own signing key: a keystore of the project's, so that every build of the app (this machine, CI, the
 // release) carries the same signature and installs over the one before it. Android refuses an update whose
@@ -38,7 +38,7 @@ val nx2aKeystore = File(envOf("NX2A_KEYSTORE") ?: "${System.getProperty("user.ho
 // copy of the list, not two.
 val gameListAssets = layout.buildDirectory.dir("generated/gameList")
 val copyGameList by tasks.registering(Copy::class) {
-    from(rootProject.file("../docs/PORT_CHECKLIST.md"))
+    from(rootProject.file("docs/PORT_CHECKLIST.md"))
     into(gameListAssets.get().asFile.resolve("docs"))
     rename { "port_checklist.md" }
 }
@@ -51,7 +51,7 @@ tasks.named("preBuild").configure { dependsOn(copyGameList) }
 // file from the payload's assets (build_assets.py), so this directory is wired in only for noPayload.
 val overlayFontAssets = layout.buildDirectory.dir("generated/overlayFont")
 val copyOverlayFont by tasks.registering(Copy::class) {
-    val fontDir = rootProject.file("../nxnative/dm/third_party/fusion-pixel-font")
+    val fontDir = rootProject.file("nxnative/dm/third_party/fusion-pixel-font")
     from(fontDir.resolve("fusion-pixel-12px-proportional-zh_tw.nxpf")) { rename { "ui.bin" } }
     from(fontDir) { include("**/*.txt") }   // the font's licenses ride along
     into(overlayFontAssets.get().asFile.resolve("font"))
@@ -67,9 +67,9 @@ tasks.named("preBuild").configure { dependsOn(copyOverlayFont) }
 // missing edge config as "no edge", not as an error.
 val edgeConfigAssets = layout.buildDirectory.dir("generated/edgeConfig")
 val generateEdgeConfig by tasks.registering(Exec::class) {
-    workingDir = rootProject.file("..")
+    workingDir = rootProject.projectDir
     // the srcDir is the assets root: the config lands at configs/edge inside it, where the app reads it
-    commandLine("python3", rootProject.file("../devtools/build_edge_config.py").absolutePath,
+    commandLine("python3", rootProject.file("devtools/build_edge_config.py").absolutePath,
                 "--base", "HEAD", "--edge", "arm-quick", "--skip-empty",
                 "--out", edgeConfigAssets.get().asFile.resolve("configs/edge").absolutePath)
     isIgnoreExitValue = true   // a checkout without the refs builds without the edge config
