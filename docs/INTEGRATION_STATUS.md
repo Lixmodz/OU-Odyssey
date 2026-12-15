@@ -3,49 +3,49 @@
 ## Motor objetivo
 
 - Motor: **nx2ARM**, upstream `zFitness/nx2arm`.
-- Revisión de referencia: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
-- La referencia correcta para la adaptación es la arquitectura de ComT-Deluxe con nx2ARM.
-- DroidPlay Core y Peanuts Native no forman parte del motor objetivo.
+- Revisión fijada: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
+- Arquitectura de referencia: ComT-Deluxe adaptado a nx2ARM.
+- **No se usa DroidPlay Core ni Peanuts Native.** El workflow Android antiguo que descargaba DroidPlay fue reemplazado por uno que clona y compila la revisión fijada de nx2ARM.
 
 ## Perfil de Super Mario Odyssey
 
 - Title ID: `0100000000010000`.
-- Perfil upstream disponible: `nxnative/dm/games/0100000000010000`.
-- Estado upstream: `playable`.
-- Perfil Android upstream: paquete `org.nx2a.supermarioodyssey`, orientación horizontal.
-- La documentación upstream registra pruebas en Lenovo Legion Y700 con Snapdragon 8 Elite, Adreno 830 y Android 16.
-- Estos resultados pertenecen al upstream nx2ARM. No demuestran que OU-Odyssey integre el runtime ni que se haya probado en el POCO F7 Ultra.
+- Perfil upstream: `nxnative/dm/games/0100000000010000`.
+- Estado declarado por upstream: `playable`.
+- Perfil Android upstream: `org.nx2a.supermarioodyssey`, ejecución horizontal.
+- Las pruebas upstream documentadas en otro dispositivo no demuestran compatibilidad de OU-Odyssey ni gameplay en el POCO F7 Ultra.
 
-## Arquitectura real de ComT-Deluxe verificada
+## Qué está integrado y verificado en OU-Odyssey
 
-La integración no consiste en copiar unas pocas clases Kotlin. ComT usa el proyecto Gradle Android de nx2ARM como raíz y apunta el módulo `:app` a su propia aplicación. El código de nx2ARM se compila dentro de una sola APK.
+- El módulo Gradle `:app` usa el proyecto Android nx2ARM como base de compilación.
+- El script `scripts/stage_nx2arm_android_app.sh` copia el árbol Java/Kotlin y recursos Android upstream y genera el manifiesto adaptado.
+- La actividad de inicio OU se mantiene vertical y abre la actividad principal nx2ARM. La actividad de juego conserva la orientación horizontal definida por upstream.
+- El perfil local de Odyssey conserva el Title ID `0100000000010000`.
+- La compilación CI del 15-12-2026 terminó correctamente: validación de la revisión, staging, resolución Gradle y `:app:assembleDebug -PnoPayload`.
+- El artefacto `ou-odyssey-debug-apk` fue publicado en el run `49651779215`.
 
-Componentes y requisitos observados en la revisión fijada:
+## Qué falta antes de llamarlo jugable
 
-- `NxApp` y el grafo Hilt de nx2ARM.
-- `MainActivity`, `PortService`, `PortRunner` y `PortState`.
-- `EnvironmentSetup` y `GuestProcessLauncher` para preparar y ejecutar el entorno invitado.
-- `DriverRepository` y `FirmwareRepository` para administrar los recursos correspondientes.
-- Manifiesto upstream con servicios, actividad de juego, permisos y proveedores requeridos.
-- Payload Android generado por `packaging/android-apk/build_assets.py`, rootfs ARM64, toolchain, herramientas .NET/nx_extract y biblioteca nativa AdrenoTools.
-- El flujo de compilación de ComT prepara el payload y copia fuentes, recursos y JNI antes de ejecutar Gradle.
+La compilación anterior se hizo con `-PnoPayload`. Por tanto, **no incluye el entorno completo que necesita nx2ARM**. La integración de fuentes Android sí compila, pero todavía no se ha demostrado el arranque del porter ni la preparación y ejecución de Odyssey.
 
-La actividad principal upstream está configurada en horizontal. Para OU-Odyssey se debe mantener la interfaz de biblioteca/recopilación en vertical y permitir horizontal únicamente durante la ejecución del juego, sin alterar la configuración interna del host.
+Faltan las piezas de empaquetado que upstream genera mediante `packaging/android-apk/build_apk.sh` y `build_assets.py`, entre ellas:
 
-## Estado real de OU-Odyssey
+- Payload de entorno ARM64/rootfs y herramientas del porter.
+- Toolchain ARM64 y herramientas auxiliares compiladas para Android.
+- Runtime .NET y utilidades nativas que requiere el flujo upstream.
+- Biblioteca JNI del cargador Vulkan/AdrenoTools y assets asociados.
+- Perfiles y manifiestos de recursos en el formato que espera el runtime.
 
-- El perfil de juego local se ha alineado con el perfil upstream nx2ARM.
-- La pantalla Android existente sigue siendo un importador provisional de carpeta preparada y no está conectada al motor.
-- **El servicio Android nx2ARM, su entorno, el coordinador de preparación y la ruta de lanzamiento todavía no están integrados en la APK OU-Odyssey.**
-- La compilación anterior del launcher usaba DroidPlay Core y no debe considerarse una APK nx2ARM funcional.
-- El workflow actual valida los perfiles; no publica una APK jugable.
+El workflow `.github/workflows/android-engine.yml` ahora valida y compila nx2ARM; no descarga ni integra DroidPlay. El APK que genera sigue siendo de integración sin payload.
 
-## Siguiente integración
+## Próxima etapa técnica
 
-Adaptar el proyecto Gradle y el workflow de compilación de ComT para OU-Odyssey, integrando el módulo Android upstream completo y su payload. Después se debe sustituir el importador provisional por el flujo real de preparación, conectar el Title ID `0100000000010000` y comprobar que el pack generado existe antes de habilitar JUGAR.
+1. Adaptar el empaquetado upstream para que produzca los assets y JNI que espera el módulo OU.
+2. Integrar esos resultados en el APK sin subir archivos privados del juego.
+3. Añadir validación explícita de entorno, perfil y resultado de preparación.
+4. Conectar el botón de ejecución únicamente cuando exista un paquete de salida válido.
+5. Verificar instalación, preparación y lanzamiento real en dispositivo. Una compilación verde no cuenta como prueba de gameplay.
 
-No se debe reutilizar el identificador ni el perfil de Mario Kart 8 Deluxe. Tampoco se debe dar por hecho que una APK compilada equivale a una preparación correcta o a gameplay confirmado.
+## Orientación y privacidad
 
-## Privacidad y archivos
-
-Los archivos personales del juego y los datos privados permanecen en el dispositivo. No se suben a GitHub Actions. Esta integración no implementa descifrado ni evasión de protección de NSP/XCI.
+La interfaz de biblioteca/recopilación debe permanecer vertical; la ejecución del juego debe poder pasar a horizontal. Los archivos personales del juego y los datos privados permanecen en el dispositivo. Esta integración no implementa descifrado ni evasión de protección de NSP/XCI.
