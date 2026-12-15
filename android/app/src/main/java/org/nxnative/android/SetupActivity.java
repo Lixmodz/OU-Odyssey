@@ -35,7 +35,7 @@ import java.util.zip.ZipInputStream;
 public final class SetupActivity extends Activity {
     private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6, PREPARED_FOLDER=7;
     private SharedPreferences prefs;
-    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus, preparedStatus;
+    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus, preparedStatus;\n    private Uri preparedTree;
     private static final int BG=0xFF0B1712, PANEL=0xFF14271E, GREEN=0xFF39C879, WHITE=0xFFF3F7F4, MUTED=0xFF9BAFA3;
 
     @Override public void onCreate(Bundle b) {
@@ -60,7 +60,7 @@ public final class SetupActivity extends Activity {
         TextView preparedTitle=text("Comprobación de carpeta ya preparada",17,WHITE,true); preparedTitle.setPadding(0,dp(20),0,dp(6)); root.addView(preparedTitle);
         TextView preparedDesc=text("Para revisar una carpeta que ya contiene archivos adaptados para Android. No extrae ni modifica paquetes.",12,MUTED,false); root.addView(preparedDesc);
         Button preparedButton=new Button(this); preparedButton.setText("Seleccionar carpeta preparada"); preparedButton.setAllCaps(false); preparedButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickFolder(PREPARED_FOLDER);}}); root.addView(preparedButton,new LinearLayout.LayoutParams(-1,dp(48)));
-        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);
+        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);\n        Button importPrepared=new Button(this); importPrepared.setText("Importar carpeta preparada al motor"); importPrepared.setAllCaps(false); importPrepared.setOnClickListener(new View.OnClickListener(){public void onClick(View v){copyPreparedFolder();}}); root.addView(importPrepared,new LinearLayout.LayoutParams(-1,dp(50)));
         TextView note=text("Esta verificación solo comprueba acceso y formato. Todavía no extrae ni prepara el juego.",12,MUTED,false);
         note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
         Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
@@ -104,7 +104,7 @@ public final class SetupActivity extends Activity {
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri u=data.getData();
         try{getContentResolver().takePersistableUriPermission(u,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
-        if(req==PREPARED_FOLDER){ inspectPreparedFolder(u); return; }
+        if(req==PREPARED_FOLDER){ preparedTree=u; prefs.edit().putString("prepared_tree",u.toString()).apply(); inspectPreparedFolder(u); return; }
         String key=key(req); if(key==null)return;
         prefs.edit().putString(key,u.toString()).putString(key+"_name",displayName(u)).putBoolean(key+"_folder",req==GAME_FOLDER||req==FW_FOLDER).apply();
         refresh();
@@ -148,6 +148,70 @@ public final class SetupActivity extends Activity {
             }catch(Exception e){result="Error al importar driver: "+e.getMessage();}
             final String msg=result;runOnUiThread(new Runnable(){public void run(){validationStatus.setText(msg);validationStatus.setTextColor(msg.startsWith("Driver importado")?GREEN:0xFFFFB86B);}});
         }},"driver-import").start();
+    }
+    private void copyPreparedFolder(){
+        if(preparedTree==null){String saved=prefs.getString("prepared_tree",null);if(saved!=null)preparedTree=Uri.parse(saved);}
+        if(preparedTree==null){preparedStatus.setText("Primero selecciona y comprueba una carpeta preparada.");preparedStatus.setTextColor(0xFFFFB86B);return;}
+        preparedStatus.setText("Importando carpeta al almacenamiento del motor…");preparedStatus.setTextColor(MUTED);
+        final Uri tree=preparedTree;
+        new Thread(new Runnable(){public void run(){
+            String report;
+            File stage=null, target=null, backup=null;
+            try{
+                File base=getExternalFilesDir(null);if(base==null)throw new Exception("Almacenamiento externo privado no disponible.");
+                File games=new File(base,"games");if(!games.exists()&&!games.mkdirs())throw new Exception("No se pudo crear games/.");
+                target=new File(games,"0100000000010000");
+                stage=new File(games,".0100000000010000.importing");
+                backup=new File(games,".0100000000010000.previous");
+                deleteTree(stage);if(!stage.mkdirs())throw new Exception("No se pudo crear la carpeta temporal.");
+                copyDocumentTree(tree,DocumentsContract.getTreeDocumentId(tree),stage,0);
+                File fixups=new File(stage,"code/main.fixups.tsv"), nacp=new File(stage,"control.nacp");
+                if(!fixups.isFile()||fixups.length()==0)throw new Exception("La carpeta importada no contiene code/main.fixups.tsv válido.");
+                if(!nacp.isFile()||nacp.length()==0)throw new Exception("La carpeta importada no contiene control.nacp válido.");
+                File romfsImage=new File(stage,"RomFS.img"),romfsDir=new File(stage,"RomFS");
+                boolean hasRomfs=(romfsImage.isFile()&&romfsImage.length()>0)||(romfsDir.isDirectory()&&romfsDir.list()!=null&&romfsDir.list().length>0);
+                deleteTree(backup);
+                if(target.exists()&&!target.renameTo(backup))throw new Exception("No se pudo respaldar la carpeta anterior; no se modificó.");
+                if(!stage.renameTo(target)){
+                    if(backup.exists())backup.renameTo(target);
+                    throw new Exception("No se pudo colocar la carpeta en games/0100000000010000.");
+                }
+                deleteTree(backup);
+                report="✓ Carpeta importada en games/0100000000010000.\n"+(hasRomfs?"✓ RomFS detectado.":"⚠ No se detectó RomFS.img ni una carpeta RomFS con contenido.")+"\nEl launcher ya puede inspeccionar esta carpeta; esto no garantiza que el juego arranque.";
+            }catch(Exception e){if(stage!=null)deleteTree(stage);report="No se pudo importar: "+e.getMessage();}
+            final String result=report;
+            runOnUiThread(new Runnable(){public void run(){preparedStatus.setText(result);preparedStatus.setTextColor(result.startsWith("✓")?GREEN:0xFFFFB86B);}});
+        }},"prepared-folder-import").start();
+    }
+    private void copyDocumentTree(Uri tree,String parent,File destination,int depth) throws Exception{
+        if(depth>32)throw new Exception("La estructura supera 32 niveles.");
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent);
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null)throw new Exception("No se pudo leer una carpeta del origen.");
+            while(c.moveToNext()){
+                String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
+                if(name==null||name.length()==0||name.equals(".")||name.equals("..")||name.indexOf('/')>=0||name.indexOf('\\\\')>=0)throw new Exception("Nombre de archivo o carpeta no válido.");
+                File out=new File(destination,name);
+                String canonical=out.getCanonicalPath(),root=destination.getCanonicalPath()+File.separator;
+                if(!canonical.startsWith(root))throw new Exception("Ruta fuera de la carpeta de destino.");
+                if("vnd.android.document/directory".equals(mime)){
+                    if(!out.exists()&&!out.mkdirs())throw new Exception("No se pudo crear: "+name);
+                    copyDocumentTree(tree,id,out,depth+1);
+                }else{
+                    Uri doc=DocumentsContract.buildDocumentUriUsingTree(tree,id);
+                    try(InputStream in=getContentResolver().openInputStream(doc);FileOutputStream stream=new FileOutputStream(out)){
+                        if(in==null)throw new Exception("No se pudo abrir: "+name);
+                        byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)stream.write(buffer,0,n);
+                    }
+                }
+            }
+        }
+    }
+    private void deleteTree(File f){
+        if(f==null||!f.exists())return;
+        if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children)deleteTree(child);}
+        f.delete();
     }
     private void inspectPreparedFolder(final Uri tree){
         preparedStatus.setText("Revisando estructura de la carpeta…"); preparedStatus.setTextColor(MUTED);
