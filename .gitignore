@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.gradle/
+build/
+dist/
+*.apk
+*.aab
+*.nsp
+*.xci
+*.nup
+prod.keys
+title.keys
+firmware/
+game-dump/
