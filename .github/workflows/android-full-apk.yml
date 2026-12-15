@@ -60,7 +60,8 @@ jobs:
           cp vendor/nx2arm/LICENSE LICENSE
           cp vendor/nx2arm/NOTICE.md NOTICE.md
           cp vendor/nx2arm/THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES.md
-          mkdir -p android nxnative/dm/android
+          mkdir -p android/app nxnative/dm/android
+          cp app/build.gradle.kts android/app/build.gradle.kts
           cp vendor/nx2arm/android/NOTICE.md android/NOTICE.md
           cp vendor/nx2arm/nxnative/dm/android/gfx_vk_lsfg-LICENSE.txt nxnative/dm/android/
           cp vendor/nx2arm/requirements.txt ./nx2arm-requirements.txt
