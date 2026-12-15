@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - ".github/workflows/android-engine.yml"
+      - "README.md"
+      - "docs/**"
       - "profiles/**"
       - "tools/**"
   pull_request:
