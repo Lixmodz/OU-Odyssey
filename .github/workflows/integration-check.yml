@@ -51,7 +51,12 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
           fi
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --channel=3 --install "platforms;android-37"
+          "$SDKMANAGER" --channel=3 --install "platforms;android-37.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          # AGP 9.x requests the API-level directory without the preview suffix.
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
           test -f "$ANDROID_HOME/platforms/android-37/android.jar"
       - name: Resolve and compile OU Android app module
         run: |
