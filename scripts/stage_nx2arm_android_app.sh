@@ -45,10 +45,22 @@ if main is None:
 # and never point Android at a synthetic SetupActivity that is not in the source tree.
 main.set(A + "exported", "true")
 main.set(A + "label", "OU-Odyssey")
+actions = {
+    node.get(A + "name")
+    for node in main.findall("intent-filter/action")
+}
+categories = {
+    node.get(A + "name")
+    for node in main.findall("intent-filter/category")
+}
+if "android.intent.action.MAIN" not in actions:
+    raise SystemExit("nx2ARM MainActivity lost its MAIN launcher action")
+if "android.intent.category.LAUNCHER" not in categories:
+    raise SystemExit("nx2ARM MainActivity lost its LAUNCHER category")
 
 ET.indent(tree, space="    ")
 tree.write(target, encoding="utf-8", xml_declaration=True)
 PY
 
 echo "PASS: nx2ARM Java/Kotlin sources and resources staged."
-echo "PASS: OU launcher and nx2ARM MainActivity are portrait; game activity keeps upstream landscape orientation."
+echo "PASS: real nx2ARM MainActivity remains the exported OU-Odyssey launcher."
