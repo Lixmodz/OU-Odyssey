@@ -43,7 +43,7 @@ if main is None:
 for intent in list(main.findall("intent-filter")):
     main.remove(intent)
 main.set(A + "exported", "false")
-main.set(A + "screenOrientation", "sensorLandscape")
+main.set(A + "screenOrientation", "portrait")
 
 for activity in list(app.findall("activity")):
     if activity.get(A + "name") == "org.nxnative.android.SetupActivity":
@@ -63,4 +63,4 @@ tree.write(target, encoding="utf-8", xml_declaration=True)
 PY
 
 echo "PASS: nx2ARM Java/Kotlin sources and resources staged."
-echo "PASS: OU portrait entry activity is launcher; nx2ARM game activity remains landscape."
+echo "PASS: OU launcher and nx2ARM MainActivity are portrait; game activity keeps upstream landscape orientation."
