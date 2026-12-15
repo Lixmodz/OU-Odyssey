@@ -152,7 +152,7 @@ public final class SetupActivity extends Activity {
     private void inspectPreparedFolder(final Uri tree){
         preparedStatus.setText("Revisando estructura de la carpeta…"); preparedStatus.setTextColor(MUTED);
         new Thread(new Runnable(){public void run(){
-            final String result;
+            String report;
             try{
                 Set<String> paths=new HashSet<String>(); collectTreePaths(tree,DocumentsContract.getTreeDocumentId(tree),"",0,paths);
                 boolean patched=false, fixups=false, romfs=false, metadata=false; int files=0;
@@ -170,8 +170,9 @@ public final class SetupActivity extends Activity {
                 b.append(romfs?"✓ RomFS detectado.":"✗ No se detectó RomFS.").append("\n");
                 b.append(metadata?"✓ game.json encontrado.":"✗ Falta game.json.").append("\n");
                 b.append("La inspección no demuestra que el juego pueda arrancar; solo identifica archivos.");
-                result=b.toString();
-            }catch(Exception e){result="No se pudo revisar la carpeta: "+e.getMessage();}
+                report=b.toString();
+            }catch(Exception e){report="No se pudo revisar la carpeta: "+e.getMessage();}
+            final String result=report;
             runOnUiThread(new Runnable(){public void run(){preparedStatus.setText(result);preparedStatus.setTextColor(result.startsWith("Carpeta revisada")?GREEN:0xFFFFB86B);}});
         }},"prepared-folder-inspector").start();
     }
