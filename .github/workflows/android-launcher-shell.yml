@@ -5,10 +5,12 @@ on:
       - ".github/workflows/android-launcher-shell.yml"
       - "profiles/**"
       - "docs/**"
+      - "android/**"
   pull_request:
     paths:
       - ".github/workflows/android-launcher-shell.yml"
       - "profiles/**"
+      - "android/**"
   workflow_dispatch:
 
 permissions:
@@ -53,6 +55,22 @@ jobs:
           git -C "$RUNNER_TEMP/droidplay-core" fetch --depth 1 origin f9c4792d9a86ba67381562739c069f40d037943f
           git -C "$RUNNER_TEMP/droidplay-core" checkout --detach f9c4792d9a86ba67381562739c069f40d037943f
           test "$(git -C "$RUNNER_TEMP/droidplay-core" rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+
+      - name: Install OU-Odyssey portrait setup screen
+        run: |
+          JAVA_DIR="$RUNNER_TEMP/droidplay-core/dm/android/java/org/nxnative/android"
+          cp android/app/src/main/java/org/nxnative/android/SetupActivity.java "$JAVA_DIR/SetupActivity.java"
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("$RUNNER_TEMP/droidplay-core/dm/android/apk/AndroidManifest.xml")
+          s = p.read_text()
+          old = '<activity android:name="org.nxnative.android.Launcher" android:exported="true"'
+          new = '<activity android:name="org.nxnative.android.SetupActivity" android:exported="true"'
+          assert old in s, "Launcher activity declaration not found"
+          s = s.replace(old, new, 1)
+          s = s.replace('android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"', 'android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"', 1)
+          p.write_text(s)
+          PY
 
       - name: Stage the public Odyssey profile
         run: |
