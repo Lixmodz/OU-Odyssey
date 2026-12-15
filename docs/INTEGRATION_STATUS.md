@@ -12,22 +12,24 @@
 
 **Estado: completada en CI**
 
-- El módulo Gradle usa las fuentes Android y recursos de nx2ARM.
-- `scripts/stage_nx2arm_android_app.sh` genera el manifiesto OU y mantiene la pantalla inicial vertical; el motor conserva su orientación horizontal.
-- El workflow integral construyó el payload, toolchain ARM64, herramientas auxiliares .NET y biblioteca JNI AdrenoTools.
+- El módulo Gradle usa las fuentes Android y recursos Android de nx2ARM.
+- El manifiesto conserva como entrada real la `MainActivity` upstream y su filtro MAIN/LAUNCHER. Se eliminó una referencia a una `SetupActivity` sintética que no existe en el árbol Android upstream.
+- El script de staging ahora valida que el componente lanzador exista y conserve MAIN/LAUNCHER.
+- El workflow integral construyó el payload, toolchain ARM64, herramientas auxiliares .NET y biblioteca JNI AdrenoTools en una ejecución anterior.
 - Run completo exitoso: `49662721732`, commit `61d92e00d1328aea2a2587a98b782566fd73e686`.
 - Artefacto publicado: `ou-odyssey-full-nx2arm-apk`.
 
 ## Etapa 2 — Entorno Android y dependencias
 
-**Estado: validación implementada; CI pendiente**
+**Estado: empaquetado validado en CI anterior; reinstalación y primer arranque pendientes**
 
 - El APK contiene `assets/payload.pkg`, `assets/payload-stamp` y `assets/manifest.json`.
 - Incluye la JNI `libadrenotools.so` para `arm64-v8a`.
 - La app conserva el contrato upstream: API mínima 28, almacenamiento privado ejecutable para las herramientas Linux y permisos de almacenamiento/red/servicio en primer plano.
 - nx2ARM prepara el entorno en el primer uso y valida el espacio antes de extraerlo.
 - Se añadió `scripts/validate_ou_odyssey_apk.py` y se conectó al workflow para comprobar el APK real después de Gradle y antes de subirlo.
-- La nueva validación de CI está pendiente de ejecutarse tras este cambio.
+- La validación de perfil de Odyssey y la validación de empaquetado se ejecutan en el workflow integral.
+- Los cambios recientes del staging/launcher requieren una nueva ejecución de CI y una instalación limpia para confirmarse.
 
 ## Perfil del juego
 
@@ -37,10 +39,10 @@
 
 ## Etapa siguiente
 
-1. Verificar que el workflow nuevo pase la validación del APK final.
-2. Instalar el APK en el teléfono y comprobar el primer arranque, extracción del entorno, permisos y espacio libre.
-3. Revisar los diagnósticos de Vulkan/Adreno y corregir cualquier fallo real.
-4. Continuar con el flujo local de preparación/importación del juego y verificarlo sin cargar contenido privado a CI.
+1. Ejecutar CI sobre el cambio de launcher y validar el manifiesto resultante.
+2. Instalar la APK recién compilada y comprobar primer arranque, extracción del entorno, permisos y espacio libre.
+3. Revisar diagnósticos de Vulkan/Adreno.
+4. Completar el flujo local de preparación/importación y validar sus entradas sin cargar contenido privado a CI.
 5. Habilitar el lanzamiento solo cuando exista un paquete de salida válido y probar una partida real.
 
 ## Privacidad y límites
