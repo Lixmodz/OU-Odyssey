@@ -43,6 +43,9 @@ jobs:
           bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
           bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
 
+      - name: Validate full nx2ARM payload contract
+        run: python3 scripts/validate_nx2arm_payload_contract.py vendor/nx2arm --app-gradle app/build.gradle.kts
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
