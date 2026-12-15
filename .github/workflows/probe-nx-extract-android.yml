@@ -1,0 +1,50 @@
+name: Probe nx_extract NativeAOT for Android ARM64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/probe-nx-extract-android.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android toolchain
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;27.2.12479018" "platforms;android-35"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Fetch pinned DroidPlay Core
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/enjoyerofslop/droidplay-core.git "$RUNNER_TEMP/droidplay-core"
+          git -C "$RUNNER_TEMP/droidplay-core" fetch --depth 1 origin f9c4792d9a86ba67381562739c069f40d037943f
+          git -C "$RUNNER_TEMP/droidplay-core" checkout --detach f9c4792d9a86ba67381562739c069f40d037943f
+      - name: Publish nx_extract for Android ARM64 (experimental compatibility probe)
+        run: |
+          set -o pipefail
+          dotnet publish "$RUNNER_TEMP/droidplay-core/dm/tools/nx_extract/nx_extract.csproj" \
+            --configuration Release --runtime android-arm64 --self-contained true \
+            -p:PublishAot=true -p:InvariantGlobalization=true \
+            --output "$RUNNER_TEMP/nx-extract-android" 2>&1 | tee nx-extract-android-build.log
+      - name: Inspect output architecture
+        if: success()
+        run: |
+          find "$RUNNER_TEMP/nx-extract-android" -maxdepth 1 -type f -print
+          file "$RUNNER_TEMP/nx-extract-android"/*
+      - name: Upload diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nx-extract-android-aot-probe
+          path: nx-extract-android-build.log
+          if-no-files-found: ignore
+          retention-days: 7
