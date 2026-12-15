@@ -35,7 +35,8 @@ import java.util.zip.ZipInputStream;
 public final class SetupActivity extends Activity {
     private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6, PREPARED_FOLDER=7;
     private SharedPreferences prefs;
-    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus, preparedStatus;\n    private Uri preparedTree;
+    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus, preparedStatus;
+    private Uri preparedTree;
     private static final int BG=0xFF0B1712, PANEL=0xFF14271E, GREEN=0xFF39C879, WHITE=0xFFF3F7F4, MUTED=0xFF9BAFA3;
 
     @Override public void onCreate(Bundle b) {
