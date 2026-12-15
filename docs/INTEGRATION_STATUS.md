@@ -39,6 +39,10 @@ La revisión fijada de nx2ARM ya incluye `LibraryFileScanner`, `LibraryOperation
 
 La interfaz upstream sí expone el flujo: el botón `+` abre una explicación y después un selector de directorio (`PickerMode.DIR`); `AppRoot` llama a `LibraryState.importPack` en IO y muestra el resultado. `PortablePack.validate` rechaza carpetas sin manifiesto, con Title ID inválido o sin `RomFS/`. La prueba upstream `PortablePackTest` cubre estos casos. Falta comprobarlo en la APK instalada. No se añadirá una ruta que extraiga o descifre contenido protegido.
 
+## Launcher simplificado OU-Odyssey
+
+Se añadió una capa ligera durante el staging de nx2ARM (`scripts/apply_ou_odyssey_quick_launcher.py`), insertada en la pantalla de biblioteca del `AppRoot.kt` upstream. No sustituye `MainActivity`, `LibraryState`, navegación, servicios ni motor. Los accesos rápidos llaman a los callbacks existentes: carpeta portable (`LibraryState.importPack`), selección de archivo Prod Keys (`actions.onSetKeys`), importación del ZIP de firmware (`actions.onImportFirmware`) y pantalla de drivers (`DriverRoute`). El botón `JUGAR` solo aparece cuando el elemento seleccionado tiene un paquete registrado y un Title ID; invoca `actions.onRunByTitleId` y queda deshabilitado mientras el motor está ocupado. El estado de preparación utiliza el progreso real de `PortState`. La compilación Android y la prueba en dispositivo siguen pendientes para esta revisión.
+
 ## Perfil del juego
 
 - Perfil local: `profiles/0100000000010000`.
