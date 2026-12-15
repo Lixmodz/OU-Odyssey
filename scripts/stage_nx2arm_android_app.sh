@@ -18,6 +18,9 @@ mkdir -p "$DEST/java" "$DEST/res"
 cp -a "$SRC/java/." "$DEST/java/"
 cp -a "$SRC/res/." "$DEST/res/"
 
+# Apply a small OU-Odyssey launcher layer without replacing nx2ARM app state or navigation.
+python3 scripts/apply_ou_odyssey_quick_launcher.py "$DEST/java/com/nx/android/app/AppRoot.kt"
+
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
