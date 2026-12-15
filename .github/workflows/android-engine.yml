@@ -1,0 +1,91 @@
+name: OU-Odyssey Android ARM64 engine
+on:
+  push:
+    paths:
+      - ".github/workflows/android-engine.yml"
+      - "profiles/**"
+      - "tools/**"
+  pull_request:
+    paths:
+      - ".github/workflows/android-engine.yml"
+      - "profiles/**"
+      - "tools/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout OU-Odyssey
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Android SDK components
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK and CMake
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;27.2.12479018" "cmake;3.31.6" "platforms;android-35" "build-tools;36.0.0"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned DroidPlay Core
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/enjoyerofslop/droidplay-core.git "$RUNNER_TEMP/droidplay-core"
+          git -C "$RUNNER_TEMP/droidplay-core" fetch --depth 1 origin f9c4792d9a86ba67381562739c069f40d037943f
+          git -C "$RUNNER_TEMP/droidplay-core" checkout --detach f9c4792d9a86ba67381562739c069f40d037943f
+          test "$(git -C "$RUNNER_TEMP/droidplay-core" rev-parse HEAD)" = "f9c4792d9a86ba67381562739c069f40d037943f"
+
+      - name: Stage the public Odyssey profile
+        run: |
+          mkdir -p "$RUNNER_TEMP/odyssey-profiles"
+          cp -a profiles/0100000000010000 "$RUNNER_TEMP/odyssey-profiles/"
+          test -s "$RUNNER_TEMP/odyssey-profiles/0100000000010000/game.tsv"
+
+      - name: Configure Android ARM64 engine
+        run: |
+          cmake -G Ninja \
+            -S "$RUNNER_TEMP/droidplay-core/dm/android" \
+            -B "$RUNNER_TEMP/odyssey-android-build" \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-29 \
+            -DANDROID_NDK="$ANDROID_NDK" \
+            -DGAME=0100000000010000 \
+            -DDM_GAMES_DIR="$RUNNER_TEMP/odyssey-profiles"
+
+      - name: Compile native Android libraries
+        run: |
+          cmake --build "$RUNNER_TEMP/odyssey-android-build" --parallel 2 \
+            --target dmhost_app nxloader adrenotools hook_impl main_hook
+          mkdir -p dist/android-arm64
+          find "$RUNNER_TEMP/odyssey-android-build" -type f \
+            \( -name 'libdmhost_0100000000010000.so' -o -name 'libnxloader.so' \
+            -o -name 'libadrenotools.so' -o -name 'libhook_impl.so' -o -name 'libmain_hook.so' \) \
+            -exec cp {} dist/android-arm64/ \;
+          test -s dist/android-arm64/libdmhost_0100000000010000.so
+          test -s dist/android-arm64/libnxloader.so
+          test -s dist/android-arm64/libadrenotools.so
+          "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h dist/android-arm64/libdmhost_0100000000010000.so
+
+      - name: Publish engine component artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ou-odyssey-android-arm64-engine
+          path: dist/android-arm64/
+          if-no-files-found: error
+          retention-days: 14
