@@ -14,10 +14,14 @@ KEYS="$(realpath "$2")"
 OUT="${3:-$ROOT/dist}"
 [[ -d "$GAME_DIR" ]] || { echo "ERROR: game dump folder not found" >&2; exit 2; }
 [[ -f "$KEYS" ]] || { echo "ERROR: prod.keys not found" >&2; exit 2; }
-[[ -s "$PACKER" ]] || { echo "ERROR: place DroidPlay Core 0.8.14 in vendor/droidplay-core/" >&2; exit 2; }
+
+if [[ ! -s "$PACKER" ]]; then
+  "$ROOT/scripts/fetch_droidplay_core.sh"
+fi
+[[ -s "$PACKER" ]] || { echo "ERROR: DroidPlay Core source is unavailable." >&2; exit 2; }
 
 CHECK="$(python3 "$PACKER" --check)"
-python3 -c 'import json,sys; rows=json.load(sys.stdin); missing=[r for r in rows if not r.get("ok")]; print("\n".join("MISSING: "+r["name"]+" — "+r["fix"] for r in missing)); sys.exit(bool(missing))' <<<"$CHECK"
+python3 -c 'import json,sys; rows=json.load(sys.stdin); missing=[r for r in rows if not r.get("ok")]; print("\\n".join("MISSING: "+r["name"]+" — "+r["fix"] for r in missing)); sys.exit(bool(missing))' <<<"$CHECK"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 echo "OU-Odyssey / DroidPlay Core 0.8.14 — Title ID $TITLE_ID"
