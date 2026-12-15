@@ -21,7 +21,7 @@ fi
 [[ -s "$PACKER" ]] || { echo "ERROR: DroidPlay Core source is unavailable." >&2; exit 2; }
 
 CHECK="$(python3 "$PACKER" --check)"
-python3 -c 'import json,sys; rows=json.load(sys.stdin); missing=[r for r in rows if not r.get("ok")]; print("\\n".join("MISSING: "+r["name"]+" — "+r["fix"] for r in missing)); sys.exit(bool(missing))' <<<"$CHECK"
+python3 -c 'import json,sys; rows=json.load(sys.stdin); missing=[r for r in rows if not r.get("ok")]; print(chr(10).join("MISSING: "+r["name"]+" — "+r["fix"] for r in missing)); sys.exit(bool(missing))' <<<"$CHECK"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 echo "OU-Odyssey / DroidPlay Core 0.8.14 — Title ID $TITLE_ID"
