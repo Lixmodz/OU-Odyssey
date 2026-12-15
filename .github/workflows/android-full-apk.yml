@@ -8,6 +8,7 @@ on:
       - 'app/build.gradle.kts'
       - 'scripts/validate_ou_odyssey_apk.py'
       - 'scripts/stage_nx2arm_android_app.sh'
+      - 'scripts/apply_ou_odyssey_quick_launcher.py'
       - 'scripts/validate_ou_odyssey_profile.py'
       - 'scripts/validate_ou_odyssey_manifest.py'
       - 'profiles/0100000000010000/**'
