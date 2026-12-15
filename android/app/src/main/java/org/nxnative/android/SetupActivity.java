@@ -1,0 +1,115 @@
+package org.nxnative.android;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.provider.OpenableColumns;
+import java.util.Locale;
+
+public final class SetupActivity extends Activity {
+    private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6;
+    private SharedPreferences prefs;
+    private TextView gameStatus, keysStatus, fwStatus, driverStatus;
+    private static final int BG=0xFF0B1712, PANEL=0xFF14271E, GREEN=0xFF39C879, WHITE=0xFFF3F7F4, MUTED=0xFF9BAFA3;
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        prefs=getSharedPreferences("odyssey_setup", MODE_PRIVATE);
+        build();
+    }
+    private void build() {
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(22),dp(24),dp(22),dp(28));
+        scroll.addView(root);
+        TextView brand=text("OU-ODYSSEY",26,WHITE,true); root.addView(brand);
+        TextView sub=text("Configuración del juego",14,MUTED,false); sub.setPadding(0,dp(4),0,dp(20)); root.addView(sub);
+        gameStatus=card(root,"1. Juego","Selecciona el archivo NSP/XCI o la carpeta que lo contiene.","Elegir juego",new View.OnClickListener(){public void onClick(View v){chooseGame();}});
+        keysStatus=card(root,"2. Prod Keys","Selecciona tu archivo prod.keys.","Seleccionar Prod Keys",new View.OnClickListener(){public void onClick(View v){pickFile(KEYS);}});
+        fwStatus=card(root,"3. Firmware","Selecciona el archivo o la carpeta del firmware.","Seleccionar Firmware",new View.OnClickListener(){public void onClick(View v){chooseFirmware();}});
+        driverStatus=card(root,"4. Driver Vulkan","Selecciona el paquete del driver (.zip) o una biblioteca compatible (.so).","Importar Driver Vulkan",new View.OnClickListener(){public void onClick(View v){pickFile(DRIVER);}});
+        TextView note=text("Los archivos elegidos quedan vinculados a la app. La preparación e integración de los datos con el motor se habilitará en la siguiente etapa.",12,MUTED,false);
+        note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
+        Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
+        root.addView(test,new LinearLayout.LayoutParams(-1,dp(50)));
+        refresh(); setContentView(scroll);
+    }
+    private TextView card(LinearLayout root,String title,String desc,String action,View.OnClickListener click){
+        LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(16),dp(14),dp(16),dp(14));
+        GradientDrawable bg=new GradientDrawable(); bg.setColor(PANEL); bg.setCornerRadius(dp(16)); box.setBackground(bg);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2); bp.bottomMargin=dp(12); root.addView(box,bp);
+        TextView h=text(title,17,WHITE,true); box.addView(h);
+        TextView d=text(desc,12,MUTED,false); d.setPadding(0,dp(5),0,dp(9)); box.addView(d);
+        TextView status=text("No seleccionado",12,MUTED,false); box.addView(status);
+        Button b=new Button(this); b.setText(action); b.setAllCaps(false); b.setOnClickListener(click); box.addView(b,new LinearLayout.LayoutParams(-1,dp(46)));
+        return status;
+    }
+    private void chooseGame(){
+        new AlertDialog.Builder(this).setTitle("Seleccionar juego")
+            .setItems(new String[]{"Elegir archivo NSP/XCI","Elegir carpeta del juego"},(d,w)->{
+                if(w==0) pickFile(GAME_FILE); else pickFolder(GAME_FOLDER);
+            }).setNegativeButton("Cancelar",null).show();
+    }
+    private void chooseFirmware(){
+        new AlertDialog.Builder(this).setTitle("Seleccionar firmware")
+            .setItems(new String[]{"Elegir archivo","Elegir carpeta"},(d,w)->{
+                if(w==0) pickFile(FW_FILE); else pickFolder(FW_FOLDER);
+            }).setNegativeButton("Cancelar",null).show();
+    }
+    private void pickFile(int req){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i,req);
+    }
+    private void pickFolder(int req){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i,req);
+    }
+    @Override protected void onActivityResult(int req,int result,Intent data){
+        super.onActivityResult(req,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri u=data.getData();
+        try{getContentResolver().takePersistableUriPermission(u,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        String key=key(req); if(key==null)return;
+        prefs.edit().putString(key,u.toString()).putString(key+"_name",displayName(u)).putBoolean(key+"_folder",req==GAME_FOLDER||req==FW_FOLDER).apply();
+        refresh();
+    }
+    private String key(int req){
+        switch(req){case GAME_FILE:case GAME_FOLDER:return "game";case KEYS:return "keys";case FW_FILE:case FW_FOLDER:return "firmware";case DRIVER:return "driver";default:return null;}
+    }
+    private String displayName(Uri u){
+        String name=null;
+        try(android.database.Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(c!=null&&c.moveToFirst())name=c.getString(0);
+        }catch(Exception ignored){}
+        if(name==null||name.length()==0)name=u.getLastPathSegment();
+        return name==null?"Elemento seleccionado":name;
+    }
+    private void refresh(){
+        show(gameStatus,"game"); show(keysStatus,"keys"); show(fwStatus,"firmware"); show(driverStatus,"driver");
+    }
+    private void show(TextView view,String key){
+        String name=prefs.getString(key+"_name",null);
+        if(name==null){view.setText("○ No seleccionado");view.setTextColor(MUTED);}
+        else{view.setText("✓ Seleccionado: "+name);view.setTextColor(GREEN);}
+    }
+    private TextView text(String s,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+    }
+    private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
+}
