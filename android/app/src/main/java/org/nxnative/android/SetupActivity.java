@@ -48,26 +48,46 @@ public final class SetupActivity extends Activity {
     }
     private void build() {
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
-        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(22),dp(24),dp(22),dp(28));
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL); root.setPadding(dp(22),dp(28),dp(22),dp(28));
         scroll.addView(root);
-        TextView brand=text("OU-ODYSSEY",26,WHITE,true); root.addView(brand);
-        TextView sub=text("Configuración del juego",14,MUTED,false); sub.setPadding(0,dp(4),0,dp(20)); root.addView(sub);
-        gameStatus=card(root,"1. Juego","Selecciona el archivo NSP/XCI o la carpeta que lo contiene.","Elegir juego",new View.OnClickListener(){public void onClick(View v){chooseGame();}});
-        keysStatus=card(root,"2. Prod Keys","Selecciona tu archivo prod.keys.","Seleccionar Prod Keys",new View.OnClickListener(){public void onClick(View v){pickFile(KEYS);}});
-        fwStatus=card(root,"3. Firmware","Selecciona el archivo o la carpeta del firmware.","Seleccionar Firmware",new View.OnClickListener(){public void onClick(View v){chooseFirmware();}});
-        driverStatus=card(root,"4. Driver Vulkan","Selecciona el paquete del driver (.zip) o una biblioteca compatible (.so).","Importar Driver Vulkan",new View.OnClickListener(){public void onClick(View v){pickFile(DRIVER);}});
-        Button validate=new Button(this); validate.setText("Verificar archivos seleccionados"); validate.setAllCaps(false); validate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){validateInputs();}}); root.addView(validate,new LinearLayout.LayoutParams(-1,dp(50)));
-        validationStatus=text("Aún no se han verificado los archivos.",12,MUTED,false); validationStatus.setPadding(dp(4),dp(12),dp(4),dp(4)); root.addView(validationStatus);
-        TextView preparedTitle=text("Comprobación de carpeta ya preparada",17,WHITE,true); preparedTitle.setPadding(0,dp(20),0,dp(6)); root.addView(preparedTitle);
-        TextView preparedDesc=text("Para revisar una carpeta que ya contiene archivos adaptados para Android. No extrae ni modifica paquetes.",12,MUTED,false); root.addView(preparedDesc);
-        Button preparedButton=new Button(this); preparedButton.setText("Seleccionar carpeta preparada"); preparedButton.setAllCaps(false); preparedButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickFolder(PREPARED_FOLDER);}}); root.addView(preparedButton,new LinearLayout.LayoutParams(-1,dp(48)));
-        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);
-        Button importPrepared=new Button(this); importPrepared.setText("Importar carpeta preparada al motor"); importPrepared.setAllCaps(false); importPrepared.setOnClickListener(new View.OnClickListener(){public void onClick(View v){copyPreparedFolder();}}); root.addView(importPrepared,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView note=text("Esta verificación solo comprueba acceso y formato. Todavía no extrae ni prepara el juego.",12,MUTED,false);
-        note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
-        Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
-        root.addView(test,new LinearLayout.LayoutParams(-1,dp(50)));
-        refresh(); setContentView(scroll);
+
+        TextView brand=text("SUPER MARIO ODYSSEY",25,WHITE,true);
+        brand.setGravity(Gravity.CENTER); root.addView(brand);
+        TextView sub=text("OU-ODYSSEY  •  ANDROID",13,MUTED,false);
+        sub.setGravity(Gravity.CENTER); sub.setPadding(0,dp(8),0,dp(24)); root.addView(sub);
+
+        LinearLayout panel=new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(18),dp(18),dp(18));
+        GradientDrawable panelBg=new GradientDrawable(); panelBg.setColor(PANEL); panelBg.setCornerRadius(dp(18));
+        panel.setBackground(panelBg); root.addView(panel,new LinearLayout.LayoutParams(-1,-2));
+
+        TextView heading=text("Tu juego",20,WHITE,true); panel.addView(heading);
+        TextView desc=text("Importa la carpeta del juego que ya está preparada para el motor Android. La aplicación la copiará a su biblioteca.",13,MUTED,false);
+        desc.setPadding(0,dp(8),0,dp(14)); panel.addView(desc);
+
+        Button choose=new Button(this); choose.setText("Seleccionar carpeta del juego"); choose.setAllCaps(false);
+        choose.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickFolder(PREPARED_FOLDER);}});
+        panel.addView(choose,new LinearLayout.LayoutParams(-1,dp(50)));
+
+        preparedStatus=text("Ninguna carpeta seleccionada.",13,MUTED,false);
+        preparedStatus.setPadding(0,dp(12),0,dp(8)); panel.addView(preparedStatus);
+
+        Button install=new Button(this); install.setText("Importar juego"); install.setAllCaps(false);
+        install.setOnClickListener(new View.OnClickListener(){public void onClick(View v){copyPreparedFolder();}});
+        panel.addView(install,new LinearLayout.LayoutParams(-1,dp(50)));
+
+        TextView note=text("La importación organiza los archivos preparados en la biblioteca del motor. No descifra ni convierte paquetes NSP/XCI.",12,MUTED,false);
+        note.setPadding(0,dp(16),0,dp(18)); root.addView(note);
+
+        Button play=new Button(this); play.setText("JUGAR"); play.setAllCaps(false);
+        play.setTextSize(18); play.setEnabled(new File(getExternalFilesDir(null),"games/0100000000010000/code/main.fixups.tsv").isFile());
+        play.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
+        root.addView(play,new LinearLayout.LayoutParams(-1,dp(58)));
+
+        TextView footer=text("OU-Odyssey",11,MUTED,false); footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0,dp(22),0,0); root.addView(footer);
+        setContentView(scroll);
     }
     private TextView card(LinearLayout root,String title,String desc,String action,View.OnClickListener click){
         LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(16),dp(14),dp(16),dp(14));
