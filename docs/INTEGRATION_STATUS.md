@@ -32,6 +32,12 @@
 - La validación de perfil de Odyssey y la validación de empaquetado se ejecutan en el workflow integral.
 - Los cambios recientes del staging/launcher requieren una nueva ejecución de CI y una instalación limpia para confirmarse.
 
+## Flujo local de biblioteca/importación
+
+La revisión fijada de nx2ARM ya incluye `LibraryFileScanner`, `LibraryOperationCoordinator` y el registro de paquetes portables. La importación upstream valida una carpeta de port terminado con `nx2a-data.json` y sus archivos de juego `RomFS/`; no equivale a importar directamente un NSP/XCI cifrado ni a descifrar base/update en el teléfono. Los archivos del usuario se mantienen localmente y la app puede registrar/olvidar una carpeta importada sin borrar su contenido.
+
+La siguiente revisión de esta etapa debe comprobar en la APK nueva que la interfaz de biblioteca exponga correctamente ese selector y que el validador rechace carpetas incompletas. No se añadirá una ruta que extraiga o descifre contenido protegido.
+
 ## Perfil del juego
 
 - Perfil local: `profiles/0100000000010000`.
