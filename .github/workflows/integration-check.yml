@@ -26,9 +26,11 @@ jobs:
           bash -n scripts/stage_nx2arm_android_app.sh
       - name: Fetch pinned nx2ARM Android source
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git vendor/nx2arm
+          mkdir -p vendor/nx2arm
+          git -C vendor/nx2arm init
+          git -C vendor/nx2arm remote add origin https://github.com/zFitness/nx2arm.git
           git -C vendor/nx2arm fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
-          git -C vendor/nx2arm checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
+          git -C vendor/nx2arm checkout --detach FETCH_HEAD
       - name: Validate nx2ARM Android source contract
         run: bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
       - name: Stage nx2ARM runtime source and OU portrait launcher
