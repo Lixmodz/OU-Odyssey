@@ -1,0 +1,9 @@
+{
+  "project": "OU-Odyssey",
+  "game_title_id": "0100000000010000",
+  "inputs": [
+    {"archive": "droidnative-0.8.14.zip", "path": "droidplay-core-0.8.14/dm/games/0100000000010000/game.tsv"},
+    {"archive": "nx2arm-profiles-rolling-r1-cedaee93.zip", "path": "0100000000010000/android.tsv"}
+  ],
+  "note": "Profile data only; no game content, keys, firmware, shaders, or binaries included."
+}
