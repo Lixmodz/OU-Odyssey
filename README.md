@@ -4,9 +4,11 @@ Dedicated Android port project for Super Mario Odyssey, based on DroidPlay Core 
 
 ## Current status
 
-- GitHub Actions successfully validates the profile, shell scripts, pinned DroidPlay Core source revision and CLI contract.
+- GitHub Actions validates the game profile, shell scripts, pinned DroidPlay Core source revision and CLI contract.
+- A separate workflow now attempts to compile the real Android ARM64 native engine libraries for Odyssey from public source code.
+- The Android engine artifact, if the workflow succeeds, is **not a complete game APK**: it does not contain the user's extracted game modules, translated shaders, RomFS or other game data.
 - The repository does **not** yet contain a verified playable APK.
-- The current upstream game-packing workflow still requires a desktop x86_64 build host. A true phone-only workflow needs an Android-native build pipeline; see [Phone-only build plan](docs/PHONE_ONLY_BUILD_PLAN.md).
+- The full upstream game-packing workflow still requires a desktop x86_64 build host. The phone-only plan is documented in [Phone-only build plan](docs/PHONE_ONLY_BUILD_PLAN.md).
 
 ## Target
 
@@ -14,6 +16,12 @@ Dedicated Android port project for Super Mario Odyssey, based on DroidPlay Core 
 - Android target: ARM64 + Vulkan
 - Orientation: landscape
 - Profile: nx2arm Android profile for Super Mario Odyssey
+
+## Android ARM64 engine build
+
+The workflow [OU-Odyssey Android ARM64 engine](.github/workflows/android-engine.yml) fetches the pinned DroidPlay Core revision, stages the public Odyssey profile and compiles the native Android libraries with the Android NDK. It uploads the resulting shared libraries as a GitHub Actions artifact.
+
+This is a real engine-component build, not a playable APK. The separate game-specific preparation pipeline still has to extract and rewrite the user's own game files and translate shaders locally.
 
 ## Existing desktop build path
 
@@ -29,7 +37,7 @@ The preflight reports missing build dependencies. The build wrapper uses the gam
 
 ## Phone-only target
 
-The goal is to manage the project and install builds from the Android phone, with GitHub Actions compiling public source components. The game dump, prod.keys, firmware and generated proprietary game data must stay on the user's device. GitHub Actions must never receive those files. The Android-native extraction and host-build stages are not implemented yet.
+The goal is to manage the project and install builds from the Android phone, with GitHub Actions compiling public source components. The game dump, prod.keys, firmware and generated proprietary game data must stay on the user's device. GitHub Actions must never receive those files. Android-native extraction, patching, shader translation and complete local packaging are not implemented yet.
 
 ## Requirements
 
@@ -44,4 +52,4 @@ Do not commit or distribute game dumps, title keys, firmware, proprietary binari
 
 ## Validation
 
-The current GitHub Actions workflow validates profiles, shell syntax, the pinned upstream revision and the build wrapper's CLI contract. It does not build a game APK. A successful APK build is not proof of gameplay compatibility; test boot, Cap Kingdom, controls, audio, save/reload, graphics, and stability on the target device.
+The static workflow validates profiles, shell syntax, the pinned upstream revision and the build wrapper's CLI contract. The Android engine workflow compiles native ARM64 components only. Neither is a game APK build or gameplay test. A successful APK build is not proof of gameplay compatibility; test boot, controls, audio, save/reload, graphics and stability on the target device.
