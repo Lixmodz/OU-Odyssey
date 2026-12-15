@@ -33,9 +33,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public final class SetupActivity extends Activity {
-    private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6;
+    private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6, PREPARED_FOLDER=7;
     private SharedPreferences prefs;
-    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus;
+    private TextView gameStatus, keysStatus, fwStatus, driverStatus, validationStatus, preparedStatus;
     private static final int BG=0xFF0B1712, PANEL=0xFF14271E, GREEN=0xFF39C879, WHITE=0xFFF3F7F4, MUTED=0xFF9BAFA3;
 
     @Override public void onCreate(Bundle b) {
@@ -57,6 +57,10 @@ public final class SetupActivity extends Activity {
         driverStatus=card(root,"4. Driver Vulkan","Selecciona el paquete del driver (.zip) o una biblioteca compatible (.so).","Importar Driver Vulkan",new View.OnClickListener(){public void onClick(View v){pickFile(DRIVER);}});
         Button validate=new Button(this); validate.setText("Verificar archivos seleccionados"); validate.setAllCaps(false); validate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){validateInputs();}}); root.addView(validate,new LinearLayout.LayoutParams(-1,dp(50)));
         validationStatus=text("Aún no se han verificado los archivos.",12,MUTED,false); validationStatus.setPadding(dp(4),dp(12),dp(4),dp(4)); root.addView(validationStatus);
+        TextView preparedTitle=text("Comprobación de carpeta ya preparada",17,WHITE,true); preparedTitle.setPadding(0,dp(20),0,dp(6)); root.addView(preparedTitle);
+        TextView preparedDesc=text("Para revisar una carpeta que ya contiene archivos adaptados para Android. No extrae ni modifica paquetes.",12,MUTED,false); root.addView(preparedDesc);
+        Button preparedButton=new Button(this); preparedButton.setText("Seleccionar carpeta preparada"); preparedButton.setAllCaps(false); preparedButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickFolder(PREPARED_FOLDER);}}); root.addView(preparedButton,new LinearLayout.LayoutParams(-1,dp(48)));
+        preparedStatus=text("Aún no se ha comprobado una carpeta preparada.",12,MUTED,false); preparedStatus.setPadding(dp(4),dp(10),dp(4),dp(4)); root.addView(preparedStatus);
         TextView note=text("Esta verificación solo comprueba acceso y formato. Todavía no extrae ni prepara el juego.",12,MUTED,false);
         note.setPadding(dp(4),dp(16),dp(4),dp(16)); root.addView(note);
         Button test=new Button(this); test.setText("Abrir motor / prueba"); test.setAllCaps(false); test.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(new Intent(SetupActivity.this, Launcher.class));}});
@@ -100,6 +104,7 @@ public final class SetupActivity extends Activity {
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri u=data.getData();
         try{getContentResolver().takePersistableUriPermission(u,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        if(req==PREPARED_FOLDER){ inspectPreparedFolder(u); return; }
         String key=key(req); if(key==null)return;
         prefs.edit().putString(key,u.toString()).putString(key+"_name",displayName(u)).putBoolean(key+"_folder",req==GAME_FOLDER||req==FW_FOLDER).apply();
         refresh();
@@ -143,6 +148,32 @@ public final class SetupActivity extends Activity {
             }catch(Exception e){result="Error al importar driver: "+e.getMessage();}
             final String msg=result;runOnUiThread(new Runnable(){public void run(){validationStatus.setText(msg);validationStatus.setTextColor(msg.startsWith("Driver importado")?GREEN:0xFFFFB86B);}});
         }},"driver-import").start();
+    }
+    private void inspectPreparedFolder(final Uri tree){
+        preparedStatus.setText("Revisando estructura de la carpeta…"); preparedStatus.setTextColor(MUTED);
+        new Thread(new Runnable(){public void run(){
+            final String result;
+            try{
+                Set<String> paths=new HashSet<String>(); collectTreePaths(tree,DocumentsContract.getTreeDocumentId(tree),"",0,paths);
+                boolean patched=false, fixups=false, romfs=false, metadata=false; int files=0;
+                for(String p:paths){
+                    String low=p.toLowerCase(Locale.ROOT);
+                    if(!p.endsWith("/"))files++;
+                    if(low.endsWith("main.patched.bin"))patched=true;
+                    if(low.endsWith("main.fixups.tsv"))fixups=true;
+                    if(low.endsWith("romfs.img")||low.endsWith("romfs/"))romfs=true;
+                    if(low.endsWith("game.json"))metadata=true;
+                }
+                StringBuilder b=new StringBuilder("Carpeta revisada: ").append(files).append(" archivos detectados.\\n");
+                b.append(patched?"✓ Módulo parcheado encontrado.":"✗ Falta main.patched.bin.").append("\\n");
+                b.append(fixups?"✓ Tabla fixups encontrada.":"✗ Falta main.fixups.tsv.").append("\\n");
+                b.append(romfs?"✓ RomFS detectado.":"✗ No se detectó RomFS.").append("\\n");
+                b.append(metadata?"✓ game.json encontrado.":"✗ Falta game.json.").append("\\n");
+                b.append("La inspección no demuestra que el juego pueda arrancar; solo identifica archivos.");
+                result=b.toString();
+            }catch(Exception e){result="No se pudo revisar la carpeta: "+e.getMessage();}
+            runOnUiThread(new Runnable(){public void run(){preparedStatus.setText(result);preparedStatus.setTextColor(result.startsWith("Carpeta revisada")?GREEN:0xFFFFB86B);}});
+        }},"prepared-folder-inspector").start();
     }
     private String key(int req){
         switch(req){case GAME_FILE:case GAME_FOLDER:return "game";case KEYS:return "keys";case FW_FILE:case FW_FOLDER:return "firmware";case DRIVER:return "driver";default:return null;}
