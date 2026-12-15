@@ -14,6 +14,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", default="app/src/main/AndroidManifest.xml")
     parser.add_argument("--source-root", default="app/src/main/java")
+    parser.add_argument("--namespace", default="com.nx.android")
     args = parser.parse_args()
 
     manifest = pathlib.Path(args.manifest)
@@ -22,7 +23,8 @@ def main() -> int:
         raise SystemExit(f"FAIL: staged manifest not found: {manifest}")
 
     root = ET.parse(manifest).getroot()
-    package = root.get("package", "")
+    # Modern Android manifests may omit the package; Gradle namespace supplies it.
+    package = root.get("package") or args.namespace
     application = root.find("application")
     if application is None:
         raise SystemExit("FAIL: manifest has no application element")
