@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-full-apk.yml'
+      - 'app/build.gradle.kts'
 
 permissions:
   contents: read
