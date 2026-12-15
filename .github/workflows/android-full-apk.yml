@@ -7,7 +7,9 @@ on:
       - '.github/workflows/android-full-apk.yml'
       - 'app/build.gradle.kts'
       - 'scripts/validate_ou_odyssey_apk.py'
-      - 'scripts/stage_nx2arm_android_app.sh'\n      - 'scripts/validate_ou_odyssey_profile.py'\n      - 'profiles/0100000000010000/**'
+      - 'scripts/stage_nx2arm_android_app.sh'
+      - 'scripts/validate_ou_odyssey_profile.py'
+      - 'profiles/0100000000010000/**'
 
 permissions:
   contents: read
@@ -43,7 +45,10 @@ jobs:
           sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.3.13750724"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
 
-      - name: Validate Super Mario Odyssey title profile\n        run: python scripts/validate_ou_odyssey_profile.py\n\n      - name: Fetch pinned nx2ARM source
+      - name: Validate Super Mario Odyssey title profile
+        run: python scripts/validate_ou_odyssey_profile.py
+
+      - name: Fetch pinned nx2ARM source
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/zFitness/nx2arm.git vendor/nx2arm
           git -C vendor/nx2arm fetch --depth 1 origin ac679f3aa1a3d6b41d590e409c692a04e8734bf5
