@@ -1,37 +1,34 @@
 # Estado de integración — OU-Odyssey
 
-## Motor fijado
+## Motor objetivo
 
-- Motor: DroidPlay Core `v0.8.14`.
-- Repositorio upstream: `enjoyerofslop/droidplay-core`.
-- Commit fijado: `f9c4792d9a86ba67381562739c069f40d037943f`.
-- El script `scripts/fetch_droidplay_core.sh` descarga esa revisión exacta y comprueba su SHA antes de continuar.
-- El wrapper de compilación y el preflight descargan el motor automáticamente si todavía no existe en `vendor/droidplay-core/`.
+- Motor: **nx2ARM**, upstream `zFitness/nx2arm`.
+- Revisión de referencia: `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
+- La referencia correcta para la adaptación es la arquitectura de ComT-Deluxe con nx2ARM.
+- DroidPlay Core ya no es el motor objetivo y su antiguo constructor queda desactivado.
 
-## Perfil del juego
+## Perfil de Super Mario Odyssey
 
-- Super Mario Odyssey — Title ID: `0100000000010000`.
-- Se mantienen separados el perfil de juego de DroidPlay y el perfil Android de nx2arm.
-- El perfil nx2arm es una referencia de compatibilidad; no se aplica como parche automático al motor upstream.
+- Title ID: `0100000000010000`.
+- Perfil upstream disponible: `nxnative/dm/games/0100000000010000`.
+- Estado upstream: `playable`.
+- Perfil Android upstream: paquete `org.nx2a.supermarioodyssey`, orientación horizontal.
+- La documentación upstream registra pruebas en Lenovo Legion Y700 con Snapdragon 8 Elite, Adreno 830 y Android 16, incluyendo Cap Kingdom, guardado/reanudación y funcionamiento a 60 FPS.
+- Estos resultados pertenecen al upstream nx2ARM. No demuestran que la APK actual de OU-Odyssey ya integre ese runtime ni que se haya probado en el POCO F7 Ultra.
 
-## Estado real
+## Estado real de OU-Odyssey
 
-- La integración del motor está automatizada y fijada a una revisión reproducible.
-- GitHub Actions valida perfiles, sintaxis de scripts y la revisión upstream fijada.
-- CI no compila una APK del juego y no contiene datos del usuario.
-- No se ha generado una APK en este entorno ni se ha probado el juego en el POCO F7 Ultra.
+- El perfil de juego local se ha alineado con el perfil upstream nx2ARM.
+- La ficha Android local conserva la identificación y configuración upstream.
+- La pantalla Android existente sigue siendo un importador provisional de carpeta preparada.
+- **El servicio Android nx2ARM, su entorno, su coordinador de preparación y su ruta de lanzamiento todavía no están integrados en la APK OU-Odyssey.**
+- La compilación anterior del launcher usaba DroidPlay Core y no debe considerarse una APK nx2ARM funcional.
+- El workflow de esta revisión valida los perfiles; no publica una APK jugable.
 
-## Compilación
+## Siguiente integración
 
-En un host compatible Windows 10/11 o Linux x86_64:
-```bash
-./scripts/fetch_droidplay_core.sh
-./scripts/preflight_odyssey.sh
-./scripts/build_odyssey_android.sh "/ruta/a/tu/copia-del-juego" "/ruta/local/prod.keys"
-```
+Trasladar y adaptar la app Android de ComT-Deluxe: `EnvironmentSetup`, `PortService`, `PortRunner`, `PortState`, `DriverRepository`, `FirmwareRepository`, el puente de inicio y el módulo de juego nx2ARM. Después adaptar el identificador del título y validar la compilación completa.
 
-El comprobador upstream indica los componentes de compilación que falten. Mantén la copia del juego y las claves en local; nunca las subas al repositorio, CI o chat.
+## Privacidad y archivos
 
-## Pruebas pendientes
-
-Registrar por separado: APK generada, instalación, arranque, título, partida nueva, Cap Kingdom, controles, audio, guardado/reanudación y estabilidad. Un build correcto no demuestra que el juego sea jugable.
+Mantén los archivos personales del juego y los datos privados en el dispositivo. No los subas al repositorio ni a GitHub Actions. Esta integración no implementa descifrado ni evasión de protección de NSP/XCI.
