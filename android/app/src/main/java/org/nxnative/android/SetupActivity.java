@@ -21,6 +21,14 @@ import android.provider.DocumentsContract;
 import android.database.Cursor;
 import android.os.ParcelFileDescriptor;
 import java.util.Locale;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public final class SetupActivity extends Activity {
     private static final int GAME_FILE=1, GAME_FOLDER=2, KEYS=3, FW_FILE=4, FW_FOLDER=5, DRIVER=6;
@@ -93,6 +101,45 @@ public final class SetupActivity extends Activity {
         String key=key(req); if(key==null)return;
         prefs.edit().putString(key,u.toString()).putString(key+"_name",displayName(u)).putBoolean(key+"_folder",req==GAME_FOLDER||req==FW_FOLDER).apply();
         refresh();
+        if(req==DRIVER) importDriver(u,displayName(u));
+    }
+    private void importDriver(final Uri uri,final String display){
+        validationStatus.setText("Importando driver Vulkan...");
+        new Thread(new Runnable(){public void run(){
+            String result=null;
+            try{
+                File base=getExternalFilesDir(null); if(base==null)throw new Exception("Almacenamiento privado no disponible.");
+                File dir=new File(base,"drivers"); if(!dir.exists()&&!dir.mkdirs())throw new Exception("No se pudo crear la carpeta de drivers.");
+                String low=display.toLowerCase(Locale.ROOT); File target=null;
+                if(low.endsWith(".so")){
+                    String safe=display.replaceAll("[^A-Za-z0-9._-]","_"); target=new File(dir,safe);
+                    try(InputStream in=getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(target)){
+                        if(in==null)throw new Exception("No se pudo abrir la biblioteca.");
+                        byte[] buf=new byte[65536];long total=0;int n;while((n=in.read(buf))!=-1){total+=n;if(total>209715200L)throw new Exception("La biblioteca supera 200 MB.");out.write(buf,0,n);}
+                    }
+                }else if(low.endsWith(".zip")){
+                    try(InputStream raw=getContentResolver().openInputStream(uri);ZipInputStream zip=new ZipInputStream(raw)){
+                        if(raw==null)throw new Exception("No se pudo abrir el ZIP.");
+                        ZipEntry e;byte[] buf=new byte[65536];
+                        while((e=zip.getNextEntry())!=null){
+                            String n=e.getName();String leaf=n.substring(n.lastIndexOf('/')+1);
+                            if(!e.isDirectory()&&leaf.toLowerCase(Locale.ROOT).endsWith(".so")){
+                                String safe=leaf.replaceAll("[^A-Za-z0-9._-]","_");target=new File(dir,safe);
+                                try(FileOutputStream out=new FileOutputStream(target)){long total=0;int k;while((k=zip.read(buf))!=-1){total+=k;if(total>209715200L)throw new Exception("La biblioteca supera 200 MB.");out.write(buf,0,k);}}
+                                break;
+                            }
+                        }
+                    }
+                    if(target==null)throw new Exception("El ZIP no contiene una biblioteca .so.");
+                }else throw new Exception("Selecciona un ZIP o una biblioteca .so.");
+                File env=new File(base,"env.txt");StringBuilder lines=new StringBuilder();boolean replaced=false;
+                if(env.exists())try(BufferedReader br=new BufferedReader(new FileReader(env))){String line;while((line=br.readLine())!=null){if(line.startsWith("DM_VK_DRIVER=")){if(!replaced){lines.append("DM_VK_DRIVER=drivers/").append(target.getName()).append((char)10);replaced=true;}}else lines.append(line).append((char)10);}}
+                if(!replaced)lines.append("DM_VK_DRIVER=drivers/").append(target.getName()).append((char)10);
+                try(FileWriter w=new FileWriter(env,false)){w.write(lines.toString());}
+                result="Driver importado: "+target.getName();prefs.edit().putString("driver_imported",target.getAbsolutePath()).apply();
+            }catch(Exception e){result="Error al importar driver: "+e.getMessage();}
+            final String msg=result;runOnUiThread(new Runnable(){public void run(){validationStatus.setText(msg);validationStatus.setTextColor(msg.startsWith("Driver importado")?GREEN:0xFFFFB86B);}});
+        }},"driver-import").start();
     }
     private String key(int req){
         switch(req){case GAME_FILE:case GAME_FOLDER:return "game";case KEYS:return "keys";case FW_FILE:case FW_FOLDER:return "firmware";case DRIVER:return "driver";default:return null;}
