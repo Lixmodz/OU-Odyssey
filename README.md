@@ -1,55 +1,33 @@
 # OU-Odyssey
 
-Dedicated Android port project for Super Mario Odyssey, based on DroidPlay Core 0.8.14 and the title-specific nx2arm profile.
+Aplicación Android dedicada a **Super Mario Odyssey**, con objetivo de integración del motor **nx2ARM** siguiendo la arquitectura de ComT-Deluxe.
 
-## Current status
+## Estado actual
 
-- GitHub Actions validates the game profile, shell scripts, pinned DroidPlay Core source revision and CLI contract.
-- A separate workflow now attempts to compile the real Android ARM64 native engine libraries for Odyssey from public source code.
-- The Android engine artifact, if the workflow succeeds, is **not a complete game APK**: it does not contain the user's extracted game modules, translated shaders, RomFS or other game data.
-- The repository does **not** yet contain a verified playable APK.
-- The full upstream game-packing workflow still requires a desktop x86_64 build host. The phone-only plan is documented in [Phone-only build plan](docs/PHONE_ONLY_BUILD_PLAN.md).
+- Perfil de Odyssey alineado con la revisión upstream de nx2ARM `ac679f3aa1a3d6b41d590e409c692a04e8734bf5`.
+- El perfil upstream identifica el título `0100000000010000` y declara estado `playable`; esto describe el perfil upstream, no una prueba de esta aplicación.
+- El importador Android de este repositorio sigue siendo provisional.
+- El motor Android nx2ARM, su entorno de ejecución, el flujo de preparación y el lanzamiento todavía no están integrados en OU-Odyssey.
+- El workflow actual valida el perfil; **no compila una APK nx2ARM ni demuestra que el juego arranque**.
 
-## Target
+## Objetivo de integración
 
+Usar la aplicación Android de ComT-Deluxe como base real del flujo nx2ARM: preparar el entorno en el dispositivo, importar y validar los recursos admitidos, ejecutar el servicio de portabilidad y abrir el título mediante el launcher nx2ARM. La adaptación debe usar el Title ID de Odyssey, su perfil y sus metadatos, sin conservar validaciones específicas de Mario Kart.
+
+## Datos del título
+
+- Juego: Super Mario Odyssey
 - Title ID: `0100000000010000`
-- Android target: ARM64 + Vulkan
-- Orientation: landscape
-- Profile: nx2arm Android profile for Super Mario Odyssey
+- Arquitectura Android: ARM64
+- Renderizado: Vulkan
+- Orientación del juego: horizontal
 
-## Android ARM64 engine build
+## Compilación y pruebas
 
-The workflow [OU-Odyssey Android ARM64 engine](.github/workflows/android-engine.yml) fetches the pinned DroidPlay Core revision, stages the public Odyssey profile and compiles the native Android libraries with the Android NDK. It uploads the resulting shared libraries as a GitHub Actions artifact.
+Todavía no hay un workflow de APK completa configurado para OU-Odyssey. La siguiente fase consiste en integrar la aplicación y el runtime reales de ComT/nx2ARM, adaptar las referencias específicas de Mario Kart y después ejecutar una compilación reproducible en GitHub Actions.
 
-This is a real engine-component build, not a playable APK. The separate game-specific preparation pipeline still has to extract and rewrite the user's own game files and translate shaders locally.
+Los resultados de Actions deberán distinguirse entre validación de perfil, compilación de APK, instalación, autodiagnóstico del motor y prueba real de Odyssey en el dispositivo. Una compilación exitosa por sí sola no demuestra compatibilidad de juego.
 
-## Existing desktop build path
+## Privacidad
 
-On a compatible Windows 10/11 or Linux x86_64 build host, install the upstream build prerequisites, then run:
-
-```bash
-./scripts/fetch_droidplay_core.sh
-./scripts/preflight_odyssey.sh
-./scripts/build_odyssey_android.sh "/path/to/your/local/game-dump" "/path/to/local/prod.keys"
-```
-
-The preflight reports missing build dependencies. The build wrapper uses the game's own Title ID and writes output under `dist/` unless another output folder is supplied.
-
-## Phone-only target
-
-The goal is to manage the project and install builds from the Android phone, with GitHub Actions compiling public source components. The game dump, prod.keys, firmware and generated proprietary game data must stay on the user's device. GitHub Actions must never receive those files. Android-native extraction, patching, shader translation and complete local packaging are not implemented yet.
-
-## Requirements
-
-- Android 10+ ARM64 device with Vulkan support.
-- For the current upstream full game-packing route: compatible Windows 10/11 or Linux x86_64 build host.
-- Android SDK/NDK and all dependencies required by the pinned DroidPlay Core revision.
-- The user's own legally obtained game data and keys, kept local.
-
-## Legal and repository hygiene
-
-Do not commit or distribute game dumps, title keys, firmware, proprietary binaries, generated APKs, or copyrighted game assets. Keep all personal game data and keys out of GitHub, CI, and chat.
-
-## Validation
-
-The static workflow validates profiles, shell syntax, the pinned upstream revision and the build wrapper's CLI contract. The Android engine workflow compiles native ARM64 components only. Neither is a game APK build or gameplay test. A successful APK build is not proof of gameplay compatibility; test boot, controls, audio, save/reload, graphics and stability on the target device.
+Los archivos personales del juego y cualquier dato privado deben permanecer en el dispositivo. No se deben subir juegos, claves, firmware ni datos propietarios a GitHub, CI o al chat. Esta integración no implementa descifrado ni evasión de protecciones de NSP/XCI.
