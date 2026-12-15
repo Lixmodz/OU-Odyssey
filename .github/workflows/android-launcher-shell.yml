@@ -28,3 +28,10 @@ jobs:
           git -C vendor/nx2arm checkout --detach ac679f3aa1a3d6b41d590e409c692a04e8734bf5
       - name: Validate Android runtime structure and phone porter entry point
         run: bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Resolve OU Android Gradle project against nx2ARM root
+        run: vendor/nx2arm/android/gradlew --project-dir vendor/nx2arm/android projects --console=plain
