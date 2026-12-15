@@ -44,7 +44,7 @@ def main() -> None:
 
     if android.get("status") != ["playable"]:
         raise SystemExit("FAIL: upstream profile status is missing or unexpected")
-    if not (PROFILE / "game.tsv").stat().st_size and not (PROFILE / "android.tsv").stat().st_size:
+    if not (PROFILE / "game.tsv").stat().st_size or not (PROFILE / "android.tsv").stat().st_size:
         raise SystemExit("FAIL: empty title profile")
 
     print("PASS: Super Mario Odyssey profile is internally consistent")
