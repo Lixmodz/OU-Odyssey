@@ -1,27 +1,36 @@
 # Plan de compilación desde Android — OU-Odyssey
 
 ## Objetivo
-Administrar y compilar OU-Odyssey desde el teléfono del usuario, sin exigir una PC. GitHub Actions puede compilar componentes públicos y verificables, pero no debe recibir el dump del juego, prod.keys, firmware ni archivos propietarios.
+Administrar y avanzar OU-Odyssey desde el teléfono, sin exigir una PC. GitHub Actions puede compilar código público, pero nunca debe recibir el dump del juego, prod.keys, firmware ni archivos propietarios.
 
-## Estado comprobado
-- La validación de perfiles, sintaxis de scripts, descarga de DroidPlay Core v0.8.14 y contrato de CLI pasó en GitHub Actions.
-- El empaquetador upstream `scripts/build_android_from_nsp.py` crea una aplicación Android específica del juego, pero el flujo documentado requiere herramientas de escritorio x86_64.
-- El proceso necesita los archivos de juego y las claves localmente para extraer, reescribir módulos, traducir shaders y construir el host nativo del Title ID.
-- El upstream no ofrece en esta revisión un flujo Android que convierta el dump en el host enteramente en el teléfono.
+## Descubrimiento técnico
+La revisión fijada de DroidPlay Core sí incluye un backend Android ARM64 en `dm/android/CMakeLists.txt`. Este backend genera, entre otros, el host nativo específico del perfil (`libdmhost_0100000000010000.so`), el loader y las bibliotecas de soporte Vulkan/Adreno. Por eso añadimos un workflow de GitHub Actions que intenta compilar esos componentes usando Android NDK y el perfil público de Odyssey.
 
-## Por qué no se debe crear un APK falso
-Compilar solo una interfaz o un launcher vacío no integra el host nativo de Super Mario Odyssey. No se debe etiquetar ese resultado como port jugable ni afirmar que el juego arranca.
+## Qué hace el nuevo workflow
+- Descarga exactamente el commit fijado de DroidPlay Core.
+- Copia solo el perfil público de Odyssey a un directorio temporal del runner.
+- Configura CMake para `arm64-v8a` y Android API 29.
+- Compila el host nativo, loader y bibliotecas de soporte.
+- Publica las bibliotecas como artifact de Actions, si todas las etapas terminan correctamente.
 
-## Trabajo necesario para una ruta 100 % teléfono
-1. Crear el módulo Android de OU-Odyssey y la interfaz de importación local.
-2. Portar o sustituir las etapas de extracción, parcheo, traducción de shaders y generación del host para ejecutarse en Android ARM64.
-3. Empaquetar las herramientas nativas compatibles con Android y comprobar memoria, almacenamiento temporal y permisos SAF.
-4. Mantener el dump, prod.keys y los archivos extraídos dentro del almacenamiento privado/local del dispositivo; nunca en GitHub Actions.
-5. Añadir diagnóstico de cada etapa, progreso real, cancelación y limpieza segura de temporales.
-6. Probar el APK en el POCO F7 Ultra; separar claramente compilación, instalación y compatibilidad del juego.
+Ese artifact no es un APK ni contiene el juego. Es un componente real del motor Android que podremos integrar en el empaquetador final.
 
-## Ruta temporal disponible
-GitHub Actions puede compilar y validar código público, producir artefactos de componentes genéricos y ejecutar pruebas estáticas. Eso no sustituye el empaquetado específico del juego. La ruta de empaquetado completa solo se habilitará cuando exista una implementación Android local y verificable.
+## Lo que todavía falta para un APK jugable
+El empaquetador upstream `scripts/build_android_from_nsp.py` prepara el juego en un equipo de escritorio x86_64: extrae los módulos, los reescribe para Android, traduce shaders a SPIR-V y genera los archivos de juego que el host necesita. El workflow nuevo no realiza esos pasos ni recibe archivos del usuario.
 
-## No prometer todavía
-No hay todavía una APK jugable de OU-Odyssey. El perfil de compatibilidad upstream es una referencia, no una garantía de funcionamiento en el POCO F7 Ultra.
+1. Verificar y corregir la compilación ARM64 de CI.
+2. Crear el proyecto/launcher Android de OU-Odyssey y su importación local mediante SAF.
+3. Portar o sustituir extracción, parcheo de módulos y traducción de shaders para Android ARM64.
+4. Integrar las bibliotecas nativas compiladas con los datos de juego preparados localmente.
+5. Añadir progreso real por etapa, cancelación, diagnóstico y limpieza de temporales.
+6. Probar instalación y ejecución en el POCO F7 Ultra; separar claramente compilación, instalación y compatibilidad real.
+
+## Protección de los archivos del usuario
+El dump, prod.keys, firmware y los datos extraídos deben permanecer en el almacenamiento local del dispositivo. Nunca se deben subir a GitHub, Actions, issues, logs ni chat.
+
+## Estado que no se debe confundir
+- Perfil y scripts validados: sí.
+- Workflow de compilación del motor Android ARM64: añadido; resultado pendiente de CI.
+- Bibliotecas nativas compiladas: solo cuando el workflow termine en verde y publique el artifact.
+- APK de OU-Odyssey: todavía no verificado.
+- Juego arrancando en el POCO F7 Ultra: todavía no probado.
