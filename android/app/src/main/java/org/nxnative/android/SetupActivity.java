@@ -3,6 +3,7 @@ package org.nxnative.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
@@ -59,15 +60,15 @@ public final class SetupActivity extends Activity {
     }
     private void chooseGame(){
         new AlertDialog.Builder(this).setTitle("Seleccionar juego")
-            .setItems(new String[]{"Elegir archivo NSP/XCI","Elegir carpeta del juego"},(d,w)->{
+            .setItems(new String[]{"Elegir archivo NSP/XCI","Elegir carpeta del juego"},new DialogInterface.OnClickListener(){ public void onClick(DialogInterface d,int w){
                 if(w==0) pickFile(GAME_FILE); else pickFolder(GAME_FOLDER);
-            }).setNegativeButton("Cancelar",null).show();
+            }}).setNegativeButton("Cancelar",null).show();
     }
     private void chooseFirmware(){
         new AlertDialog.Builder(this).setTitle("Seleccionar firmware")
-            .setItems(new String[]{"Elegir archivo","Elegir carpeta"},(d,w)->{
+            .setItems(new String[]{"Elegir archivo","Elegir carpeta"},new DialogInterface.OnClickListener(){ public void onClick(DialogInterface d,int w){
                 if(w==0) pickFile(FW_FILE); else pickFolder(FW_FOLDER);
-            }).setNegativeButton("Cancelar",null).show();
+            }}).setNegativeButton("Cancelar",null).show();
     }
     private void pickFile(int req){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
