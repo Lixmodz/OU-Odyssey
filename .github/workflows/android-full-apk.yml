@@ -9,6 +9,7 @@ on:
       - 'scripts/validate_ou_odyssey_apk.py'
       - 'scripts/stage_nx2arm_android_app.sh'
       - 'scripts/patch_ou_odyssey_driver_bridge.py'
+      - 'scripts/patch_ou_odyssey_resource_selectors.py'
       - 'app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt'
       - 'scripts/apply_ou_odyssey_quick_launcher.py'
       - 'scripts/validate_ou_odyssey_profile.py'
@@ -83,6 +84,9 @@ jobs:
 
       - name: Stage OU Android app manifest and nx2ARM sources
         run: bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
+
+      - name: Connect OU-Odyssey Vulkan picker to nx2ARM driver catalog
+        run: python scripts/patch_ou_odyssey_resource_selectors.py app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt
 
       - name: Validate staged Android launcher manifest
         run: python scripts/validate_ou_odyssey_manifest.py
