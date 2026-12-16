@@ -38,6 +38,11 @@ def main() -> int:
     require(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "button copies selected game folder into private app storage")
     require(ui, 'verifyDocumentTreeCopy(this@MainActivity, source, staging)', "copied game folder is integrity-verified")
     require(ui, '.putBoolean("source_copy_verified", true)', "verified preparation state is persisted")
+    require(ui, 'LibraryFileScanner.portFromPack(File(path))', "JUGAR checks nx2ARM's indexed package")
+    require(ui, 'if (canPlay)', "JUGAR is hidden until a valid package exists")
+    require(ui, 'Text("   JUGAR"', "dedicated JUGAR button exists")
+    require(ui, '.setAction(GameShortcuts.ACTION)', "JUGAR uses nx2ARM's official launch route")
+    require(ui, '.putExtra(GameShortcuts.EXTRA_TITLE_ID, "0100000000010000")', "JUGAR targets the Odyssey title ID")
 
     forbid(ui, 'PortService.start(', "game-data processing / launch callback")
     forbid(ui, 'firmwareRepository.unpack(', "firmware unpacking")
@@ -45,8 +50,8 @@ def main() -> int:
     forbid(ui, 'copyDocument(this@MainActivity, Uri.parse(keysUri)', "protected key-file ingestion")
 
     require(ui, 'Los originales se conservaron.', "source files are explicitly preserved")
-    print("PASS: safe local file preparation is connected; executable game packaging remains separate.")
-    print("NOTE: source-level validation is not a device test or a gameplay compatibility claim.")
+    print("PASS: safe local file preparation and verified nx2ARM launch gate are connected.")
+    print("NOTE: JUGAR only appears for an already indexed valid package; this does not generate protected game packages.")
     return 0
 
 
