@@ -4,6 +4,8 @@ on:
     paths:
       - ".github/workflows/android-engine.yml"
       - "app/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
       - "scripts/stage_nx2arm_android_app.sh"
       - "scripts/apply_ou_odyssey_quick_launcher.py"
       - "scripts/validate_nx2arm_android_base.sh"
