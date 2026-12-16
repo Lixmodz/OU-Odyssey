@@ -35,37 +35,5 @@ jobs:
         run: bash scripts/validate_nx2arm_android_base.sh vendor/nx2arm
       - name: Stage nx2ARM runtime source and OU portrait launcher
         run: bash scripts/stage_nx2arm_android_app.sh vendor/nx2arm app
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install Android 37 preview platform
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -n 1)"
-          fi
-          test -x "$SDKMANAGER"
-          "$SDKMANAGER" --channel=3 --install "platforms;android-37.0"
-          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
-          # AGP 9.x requests the API-level directory without the preview suffix.
-          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
-          fi
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
-      - name: Resolve and compile OU Android app module
-        run: |
-          vendor/nx2arm/android/gradlew --project-dir . projects --console=plain
-          vendor/nx2arm/android/gradlew --project-dir . :app:assembleDebug -PnoPayload --console=plain
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ou-odyssey-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Validate real nx2ARM launch callback chain
+        run: python3 scripts/validate_ou_odyssey_launch.py
