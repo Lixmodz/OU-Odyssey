@@ -21,7 +21,6 @@ cp -a "$SRC/res/." "$DEST/res/"
 # Install the independent WAA-style OU-Odyssey launcher activity.
 mkdir -p "$DEST/java/com/lixmodz/ouodyssey"
 cp app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt "$DEST/java/com/lixmodz/ouodyssey/MainActivity.kt"
-python3 scripts/patch_ou_odyssey_driver_bridge.py "$DEST"
 
 # OU-Odyssey is a single-game portrait launcher. Keep nx2ARM's runtime and permission
 # APIs, but replace its separate welcome wizard with the launcher's own resource flow.
