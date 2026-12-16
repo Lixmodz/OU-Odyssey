@@ -20,8 +20,9 @@ def main() -> int:
     activity = ACTIVITY.read_text(encoding="utf-8")
 
     require(app, 'Text("RECOPILAR JUEGO")', "launcher exposes the real BUILDS entry")
-    require(app, 'actions.onRunByTitleId(selectedTitleId)', "JUGAR delegates to nx2ARM action")
-    require(app, 'selectedEntry?.pack != null', "JUGAR requires a registered pack")
+    require(app, 'actions.onRunByTitleId(titleId)', "PLAY delegates to nx2ARM action")
+    require(app, 'enabled = chosen?.pack != null && titleId.isNotBlank() && !port.running',
+            "PLAY requires a registered pack, title ID, and idle runtime")
     require(activity, 'onRunByTitleId = { titleId ->', "MainActivity handles title-ID launch")
     require(activity, 'library.games.firstOrNull { it.titleId.equals(titleId, ignoreCase = true) }?.pack',
             "launch resolves the registered game pack by title ID")
