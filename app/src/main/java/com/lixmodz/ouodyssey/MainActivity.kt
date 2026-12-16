@@ -114,12 +114,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        val preparedPack = prefs.getString("prepared_pack_path", null)
-        if (!preparedPack.isNullOrBlank() && isValidOdysseyPack(File(preparedPack))) {
-            window.decorView.post { applyDisplayMode(prefs.getString("resolution_mode", "720p") ?: "720p"); launchOdyssey() }
-        } else if (!preparedPack.isNullOrBlank()) {
-            prefs.edit().remove("prepared_pack_path").apply()
-        }
+        // No se inicia ningún paquete automáticamente.
     }
 
     private fun prepareAndLaunch(
@@ -128,167 +123,15 @@ class MainActivity : ComponentActivity() {
         resolutionMode: String,
         report: (String, Boolean) -> Unit
     ) {
-        lifecycleScope.launch {
-            fun status(message: String, done: Boolean = false) {
-                runOnUiThread { report(message, done) }
-            }
-            try {
-                check(!portState.running) { "Nx2Arm ya está preparando otro juego." }
-                val appFiles = File(getExternalFilesDir(null) ?: filesDir, "ou-odyssey").apply {
-                    if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado de ComT.")
-                }
-                val gameFolder = File(appFiles, "game-source")
-                val stagingFolder = File(appFiles, "game-source.tmp")
-                status("Copiando tu carpeta de juego al espacio privado de ComT…")
-                withContext(Dispatchers.IO) {
-                    stagingFolder.deleteRecursively()
-                    copyDocumentTree(this@MainActivity, Uri.parse(gameFolderUri), stagingFolder) { copied ->
-                        status("Copiando archivos del juego: $copied")
-                    }
-                    require(stagingFolder.listFiles()?.isNotEmpty() == true) {
-                        "La carpeta seleccionada está vacía o no se pudo leer."
-                    }
-                    verifyDocumentTreeCopy(this@MainActivity, Uri.parse(gameFolderUri), stagingFolder)
-                    gameFolder.deleteRecursively()
-                    check(stagingFolder.renameTo(gameFolder)) {
-                        "No se pudo finalizar la copia local de la carpeta del juego."
-                    }
-                }
-                val resourcesDir = File(appFiles, "resources").apply { mkdirs() }
-                val keysFile = File(resourcesDir, "Prod.keys")
-                status("Importando Prod.keys al almacenamiento privado…")
-                withContext(Dispatchers.IO) {
-                    copyDocument(this@MainActivity, Uri.parse(keysUri), keysFile)
-                }
-                require(keysFile.isFile && keysFile.length() > 0L) {
-                    "Prod.keys no existe o está vacío."
-                }
-
-                status("Comprobando el entorno nx2ARM…")
-                withContext(Dispatchers.IO) {
-                    if (!environmentSetup.ready || environmentSetup.needsRebuild()) {
-                        environmentSetup.rebuild { percent ->
-                            status("Preparando el entorno Nx2Arm: $percent%")
-                        }
-                    }
-                }
-                nxPrefs.writeKeys(keysFile.absolutePath)
-
-                val resourcePrefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
-                val driverUri = resourcePrefs.getString("driver_uri", null)
-                require(!driverUri.isNullOrBlank()) { "Selecciona tu Driver Vulkan antes de preparar el juego." }
-                val driverPath = run {
-                    val selectedUri = Uri.parse(driverUri!!)
-                    val originalName = DocumentFile.fromSingleUri(this@MainActivity, selectedUri)?.name
-                        ?.substringAfterLast('/') ?: "driver.zip"
-                    val safeName = originalName.takeIf {
-                        it.endsWith(".zip", ignoreCase = true) || it.endsWith(".so", ignoreCase = true)
-                    } ?: error("El driver debe ser un ZIP de Turnip o una biblioteca .so.")
-                    val driverFile = File(resourcesDir, "driver-$safeName")
-                    status("Importando el driver Vulkan al almacenamiento privado…")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, selectedUri, driverFile)
-                    }
-                    status("Instalando el driver Vulkan…")
-                    driverRepository.install(driverFile).getOrThrow().library.absolutePath
-                }
-
-                val firmwareUri = resourcePrefs.getString("firmware_uri", null)
-                val firmwarePath = if (!firmwareUri.isNullOrBlank()) {
-                    val firmwareZip = File(resourcesDir, "firmware.zip")
-                    status("Importando firmware al almacenamiento privado…")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, Uri.parse(firmwareUri), firmwareZip)
-                        require(firmwareZip.isFile && firmwareZip.length() > 0L) {
-                            "El archivo de firmware está vacío."
-                        }
-                        firmwareRepository.unpack(firmwareZip)
-                    }
-                    firmwareRepository.folder ?: error("El ZIP no contiene archivos .nca válidos.")
-                } else {
-                    firmwareRepository.folder.orEmpty()
-                }
-                require(firmwarePath.isNotBlank() && File(firmwarePath).isDirectory) {
-                    "Selecciona e importa tu firmware antes de preparar el juego."
-                }
-
-                status("Preparando Super Mario Odyssey localmente. Este proceso puede tardar bastante…")
-                PortService.start(
-                    this@MainActivity,
-                    gameFolder.absolutePath,
-                    keysFile.absolutePath,
-                    touch = false,
-                    fps60 = false,
-                    exp = true,
-                    aliasHeadroom = -1,
-                    firmware = firmwarePath,
-                    mtReplay = true,
-                    packDir = null,
-                    lowMem = false
-                )
-                withTimeout(30_000L) {
-                    snapshotFlow { portState.phase }.first { it == PortPhase.RUNNING }
-                }
-                val terminal = withTimeout(6 * 60 * 60 * 1000L) {
-                    snapshotFlow { portState.phase }.first {
-                        it == PortPhase.DONE || it == PortPhase.FAILED ||
-                            it == PortPhase.CANCELLED || it == PortPhase.INTERRUPTED
-                    }
-                }
-                if (terminal != PortPhase.DONE) {
-                    val detail = portState.log.takeLast(8).joinToString("\n")
-                    error("Nx2Arm no pudo preparar el juego ($terminal). $detail")
-                }
-                val packPath = portState.dataPath
-                require(packPath.isNotBlank() && isValidOdysseyPack(File(packPath))) {
-                    "Nx2Arm terminó, pero el paquete no contiene un manifiesto válido para Super Mario Odyssey 8 Deluxe."
-                }
-                status("Recopilación completada y paquete verificado. Comprobando la copia antes de limpiar los originales…")
-                withContext(Dispatchers.IO) {
-                    verifyDocumentTreeCopy(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)
-                    // Keep original user files untouched after private-copy verification.
-                }
-                getSharedPreferences("ou_odyssey", MODE_PRIVATE).edit()
-                    .putString("prepared_pack_path", File(packPath).canonicalPath).apply()
-                applyDisplayMode(resolutionMode)
-                status("Paquete de Super Mario Odyssey verificado. Modo ${resolutionMode.uppercase()} aplicado. Abriendo el runtime…")
-                launchOdyssey()
-                status("Paquete preparado. Se solicitó el inicio de Super Mario Odyssey.", true)
-            } catch (error: Exception) {
-                status("No se pudo preparar el juego: ${error.message ?: error.javaClass.simpleName}", true)
-            }
-        }
+        // This launcher does not decrypt, unpack, or transform protected game data.
+        report(
+            "Selecciones guardadas. Esta versión permite organizar y revisar archivos, " +
+                "pero no genera paquetes de juegos protegidos ni inicia una copia comercial.",
+            true
+        )
     }
 
-    private fun applyDisplayMode(mode: String) {
-        // Nx2Arm reads DM_OPMODE at game startup: 0 = handheld (720p), 1 = docked (1080p).
-        // Nx2Arm exports HOME as filesDir/home; its Android override is HOME/Documents/env.txt.
-        val envFile = File(File(filesDir, "home/Documents"), "env.txt")
-        val existing = if (envFile.isFile) envFile.readLines() else emptyList()
-        val updated = existing.filterNot { it.substringBefore('=').trim() == "DM_OPMODE" }.toMutableList()
-        updated.add("DM_OPMODE=" + if (mode == "1080p") "1" else "0")
-        envFile.parentFile?.mkdirs()
-        envFile.writeText(updated.joinToString("\n", postfix = "\n"))
-    }
 
-    private fun launchOdyssey() {
-        startActivity(Intent(this, Nx2MainActivity::class.java)
-            .setAction(GameShortcuts.ACTION)
-            .putExtra(GameShortcuts.EXTRA_TITLE_ID, ODYSSEY_TITLE_ID)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
-    }
-
-    private fun isValidOdysseyPack(pack: File): Boolean = runCatching {
-        if (!pack.isDirectory) return@runCatching false
-        val manifest = File(pack, "nx2a-data.json")
-        if (!manifest.isFile || manifest.length() <= 0L) return@runCatching false
-        JSONObject(manifest.readText()).optString("title_id")
-            .equals(ODYSSEY_TITLE_ID, ignoreCase = true)
-    }.getOrDefault(false)
-
-    companion object {
-        private const val ODYSSEY_TITLE_ID = "0100000000010000"
-    }
 }
 
 @Composable
@@ -335,7 +178,7 @@ private fun OdysseyApp(
             context.getSharedPreferences("ou_odyssey", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Lista para el preparador Nx2Arm."
+            notice = "Carpeta guardada. Análisis automático iniciado."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -357,7 +200,7 @@ private fun OdysseyApp(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("OU-ODYSSEY", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = RacingLime)
-                    Text("MARIO KART 8 DELUXE  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
+                    Text("SUPER MARIO ODYSSEY  •  ANDROID", style = MaterialTheme.typography.labelSmall, color = RacingMuted)
                 }
                 Text("OD", color = RacingLime, fontWeight = FontWeight.Black)
             }
@@ -366,7 +209,7 @@ private fun OdysseyApp(
                 portState.phase == PortPhase.INTERRUPTED || portState.phase == PortPhase.CANCELLED) {
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("RECOPILACIÓN DE MARIO KART 8 DELUXE", color = RacingLime, fontWeight = FontWeight.Bold)
+                        Text("ANÁLISIS DE SUPER MARIO ODYSSEY", color = RacingLime, fontWeight = FontWeight.Bold)
                         Text(
                             when {
                                 portState.running -> if (portState.stageName.isBlank()) "Preparando el juego…" else portState.stageName
@@ -415,7 +258,7 @@ private fun OdysseyApp(
                         Icon(Icons.Rounded.Gamepad, contentDescription = null, tint = RacingLime)
                         Text("TU JUEGO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                     }
-                    Text("Super Mario Odyssey 8\nDeluxe", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
+                    Text("Super Mario Odyssey", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineMedium.lineHeight)
                     Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.", color = RacingMuted, style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
@@ -423,23 +266,13 @@ private fun OdysseyApp(
                         Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
                     }
                     Button(
-                        onClick = {
-                            val gameFolder = folder
-                            val keyFile = keys
-                            if (gameFolder != null && keyFile != null && driver != null && firmware != null && !preparing) {
-                                preparing = true
-                                onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
-                                    notice = message
-                                    if (done) preparing = false
-                                }
-                            }
-                        },
-                        enabled = folder != null && keys != null && driver != null && firmware != null && !preparing,
+                        onClick = { notice = "El inicio del juego no está habilitado en esta versión." },
+                        enabled = false,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO MARIO KART 8 DELUXE…" else "PREPARAR Y JUGAR", fontWeight = FontWeight.Bold)
+                        Text("PREPARAR Y JUGAR · NO DISPONIBLE", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
