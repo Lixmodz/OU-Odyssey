@@ -39,6 +39,23 @@ for name, value in colors.items():
     source, count = re.subn(pattern, rf'\g<1>{value}\g<2>', source, count=1)
     if count != 1:
         raise SystemExit(f"Could not safely theme NxPalette.{name}")
+
+# Refine shared typography for the OU-Odyssey interface without changing layouts.
+typography = {
+    "displaySmall": ("30", "32", "(-0.5)"),
+    "titleLarge": ("20", "22", "0"),
+    "titleMedium": ("15", "16", "0"),
+    "bodyMedium": ("13", "14", "0"),
+    "bodySmall": ("11", "12", "0"),
+    "labelLarge": ("13", "13", "0.4"),
+    "labelSmall": ("10", "10", "0.6"),
+}
+for name, (old_size, new_size, spacing) in typography.items():
+    pattern = rf'({name} = TextStyle\(fontSize = ){old_size}(\.sp)(?:, fontWeight = [^,]+)?(?:, letterSpacing = [^,)]+)?(\))'
+    updated, count = re.subn(pattern, rf'\g<1>{new_size}\g<2>, letterSpacing = {spacing}.sp\3', source, count=1)
+    if count != 1:
+        raise SystemExit(f"Could not safely refine Typography.{name}")
+    source = updated
 path.write_text(source, encoding="utf-8")
 print("PASS: OU-Odyssey visual palette applied to all shared Compose screens")
 PY
