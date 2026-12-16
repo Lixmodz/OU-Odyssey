@@ -247,7 +247,7 @@ private fun OdysseyApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var resolutionMode by remember { mutableStateOf(savedResolution) }
-    var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
+    var notice by remember { mutableStateOf("Selecciona la carpeta donde guardaste el archivo NSP o XCI.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -359,7 +359,7 @@ private fun OdysseyApp(
                     Button(onClick = { folderPicker.launch(null) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RacingLime, contentColor = Color(0xFF17200A))) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
-                        Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
+                        Text("   FOLDER NSP / XCI", fontWeight = FontWeight.ExtraBold)
                     }
                     Button(
                         onClick = {
@@ -402,7 +402,10 @@ private fun OdysseyApp(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
-                        Text(if (folder != null) "Carpeta seleccionada y guardada" else "Aún no has seleccionado el juego", style = MaterialTheme.typography.bodySmall, color = RacingMuted)
+                        Text(if (folder != null) "Carpeta seleccionada y guardada" else "Selecciona la carpeta que contiene tu NSP o XCI", style = MaterialTheme.typography.bodySmall, color = RacingMuted)
+                    if (folder != null) {
+                        Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                    }
                     }
                 }
             }
