@@ -123,12 +123,65 @@ class MainActivity : ComponentActivity() {
         resolutionMode: String,
         report: (String, Boolean) -> Unit
     ) {
-        // This launcher does not decrypt, unpack, or transform protected game data.
-        report(
-            "Selecciones guardadas. Esta versión permite organizar y revisar archivos, " +
-                "pero no genera paquetes de juegos protegidos ni inicia una copia comercial.",
-            true
-        )
+        lifecycleScope.launch {
+            fun status(message: String, done: Boolean = false) {
+                runOnUiThread { report(message, done) }
+            }
+            try {
+                check(!portState.running) { "nx2ARM ya tiene un proceso en curso." }
+                status("Etapa 1/4 · Revisando Folder Game…")
+                val folderReport = withContext(Dispatchers.IO) {
+                    inspectGameFolder(this@MainActivity, Uri.parse(gameFolderUri))
+                }
+                require(!folderReport.startsWith("No se pudo") &&
+                    !folderReport.contains("no se reconoció un contenedor compatible")) {
+                    "Folder Game no contiene un formato reconocible. $folderReport"
+                }
+
+                status("Etapa 2/4 · Comprobando Prod.keys…")
+                val keyUri = Uri.parse(keysUri)
+                val keyName = DocumentFile.fromSingleUri(this@MainActivity, keyUri)?.name.orEmpty()
+                require(keyName.equals("prod.keys", ignoreCase = true)) {
+                    "El archivo seleccionado no se llama Prod.keys."
+                }
+                withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(keyUri)?.use { stream ->
+                        require(stream.read() >= 0) { "Prod.keys está vacío." }
+                    } ?: error("Android no pudo abrir Prod.keys.")
+                }
+
+                status("Etapa 3/4 · Comprobando Driver Vulkan y Firmware…")
+                val resourcePrefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
+                val driverUri = Uri.parse(resourcePrefs.getString("driver_uri", null)
+                    ?: error("Selecciona un Driver Vulkan."))
+                val driverName = DocumentFile.fromSingleUri(this@MainActivity, driverUri)?.name.orEmpty()
+                require(driverName.endsWith(".zip", true) || driverName.endsWith(".so", true)) {
+                    "El driver debe ser un ZIP o una biblioteca .so."
+                }
+                val firmwareUri = Uri.parse(resourcePrefs.getString("firmware_uri", null)
+                    ?: error("Selecciona el Firmware."))
+                val firmwareName = DocumentFile.fromSingleUri(this@MainActivity, firmwareUri)?.name.orEmpty()
+                require(firmwareName.endsWith(".zip", true)) {
+                    "El firmware seleccionado debe ser un archivo ZIP."
+                }
+                withContext(Dispatchers.IO) {
+                    listOf(driverUri, firmwareUri).forEach { uri ->
+                        contentResolver.openInputStream(uri)?.use { stream ->
+                            require(stream.read() >= 0) { "Uno de los recursos seleccionados está vacío." }
+                        } ?: error("Android no pudo abrir uno de los recursos seleccionados.")
+                    }
+                }
+
+                status("Etapa 4/4 · Verificación completada.")
+                status(
+                    "Recursos reconocidos. $folderReport. La verificación terminó correctamente; " +
+                        "la conversión del paquete y el inicio del juego siguen pendientes.",
+                    true
+                )
+            } catch (error: Exception) {
+                status("No se pudo completar la verificación: ${error.message ?: error.javaClass.simpleName}", true)
+            }
+        }
     }
 
 
@@ -266,13 +319,23 @@ private fun OdysseyApp(
                         Text("   FOLDER GAME", fontWeight = FontWeight.ExtraBold)
                     }
                     Button(
-                        onClick = { notice = "El inicio del juego no está habilitado en esta versión." },
-                        enabled = false,
+                        onClick = {
+                            val gameFolder = folder
+                            val keyFile = keys
+                            if (gameFolder != null && keyFile != null && driver != null && firmware != null && !preparing) {
+                                preparing = true
+                                onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
+                                    notice = message
+                                    if (done) preparing = false
+                                }
+                            }
+                        },
+                        enabled = folder != null && keys != null && driver != null && firmware != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text("PREPARAR Y JUGAR · NO DISPONIBLE", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "VERIFICANDO RECURSOS…" else "VERIFICAR Y PREPARAR", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
