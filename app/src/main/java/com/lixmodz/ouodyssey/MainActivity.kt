@@ -10,6 +10,7 @@ import com.nx.android.appstate.PortState
 import com.nx.android.appstate.LibraryState
 import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
+import com.nx.android.data.library.LibraryFileScanner
 import com.nx.android.domain.PortablePack
 import com.nx.android.domain.drivers.DriverRepository
 import com.nx.android.domain.environment.EnvironmentSetup
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
     private var odysseyPackReady by mutableStateOf(false)
     @Inject lateinit var environmentSetup: EnvironmentSetup
     @Inject lateinit var portState: PortState
+    @Inject lateinit var libraryState: LibraryState
     @Inject lateinit var nxPrefs: PrefsStore
     @Inject lateinit var driverRepository: DriverRepository
     @Inject lateinit var firmwareRepository: FirmwareRepository
@@ -119,7 +121,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        lifecycleScope.launch {\n            snapshotFlow { portState.phase }.collect { phase ->\n                if (phase == PortPhase.DONE) refreshOdysseyPackState()\n            }\n        }\n        // El motor nx2ARM solo se inicia cuando el usuario pulsa PREPARAR JUEGO.
+        // No se inicia ningún paquete automáticamente.
     }
 
     private fun prepareAndLaunch(
@@ -134,54 +136,62 @@ class MainActivity : ComponentActivity() {
             }
             try {
                 check(!preparationRunning) { "Ya hay una preparación en curso." }
-                check(!portState.running) { "nx2ARM ya está preparando otro juego." }
                 preparationRunning = true
-                require(keysUri.isNotBlank()) { "Selecciona tu archivo Prod.keys antes de preparar el juego." }
-                status("Etapa 1/3 · Localizando el archivo de juego…")
-                val root = DocumentFile.fromTreeUri(this@MainActivity, Uri.parse(gameFolderUri))
+                // Importa únicamente un paquete portable ya generado por nx2ARM.
+                // Los selectores de recursos permanecen en la interfaz, pero no simulan una compilación.
+                val prefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
+
+                status("Etapa 1/3 · Abriendo Folder Game…")
+                val source = Uri.parse(gameFolderUri)
+                val root = DocumentFile.fromTreeUri(this@MainActivity, source)
                     ?: error("No se pudo abrir Folder Game. Vuelve a seleccionarla.")
                 require(root.isDirectory) { "Folder Game no es una carpeta." }
-                val gameCandidates = withContext(Dispatchers.IO) { findNx2ArmGameFiles(root) }
-                require(gameCandidates.isNotEmpty()) { "No se encontró un archivo NSP, XCI, NSZ o XCZ en Folder Game." }
-                require(gameCandidates.size == 1) { "Se encontraron ${gameCandidates.size} archivos de juego. Deja solo el juego que quieres preparar en Folder Game." }
-                val appFiles = File(filesDir, "ou-odyssey").apply {
+                val appFiles = File(getExternalFilesDir(null) ?: filesDir, "ou-odyssey").apply {
                     if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado.")
                 }
-                val sourceFile = gameCandidates.single()
-                val gameName = sourceFile.name ?: error("El archivo de juego no tiene nombre.")
-                val stagedGame = File(appFiles, gameName)
-                val stagedKeys = File(appFiles, "prod.keys")
-                status("Etapa 2/3 · Preparando los archivos de entrada para el motor nx2ARM…")
+                val staging = File(appFiles, "game-source.tmp")
+                val prepared = File(appFiles, "game-source")
+                status("Etapa 2/3 · Importando el paquete portable…")
                 withContext(Dispatchers.IO) {
-                    copyDocument(this@MainActivity, sourceFile.uri, stagedGame)
-                    copyDocument(this@MainActivity, Uri.parse(keysUri), stagedKeys)
-                    require(stagedGame.isFile && stagedGame.length() > 0L) { "No se pudo guardar el archivo de juego seleccionado." }
-                    require(stagedKeys.isFile && stagedKeys.length() > 0L) { "El archivo Prod.keys está vacío o no se pudo leer." }
-                }
-                nxPrefs.writeKeys(stagedKeys.absolutePath)
-                val firmwareUri = getSharedPreferences("ou_odyssey", MODE_PRIVATE).getString("firmware_uri", null)
-                if (!firmwareUri.isNullOrBlank()) {
-                    status("Importando el firmware seleccionado…")
-                    val firmwareZip = File(appFiles, "firmware-selected.zip")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, Uri.parse(firmwareUri), firmwareZip)
-                        require(firmwareZip.length() > 0L) { "El archivo de firmware está vacío." }
-                        firmwareRepository.unpack(firmwareZip)
+                    staging.deleteRecursively()
+                    copyDocumentTree(this@MainActivity, source, staging) { count ->
+                        status("Copiando archivos de Folder Game: $count")
+                    }
+                    verifyDocumentTreeCopy(this@MainActivity, source, staging)
+                    require(staging.listFiles()?.isNotEmpty() == true) {
+                        "Folder Game no contiene archivos."
+                    }
+                    prepared.deleteRecursively()
+                    check(staging.renameTo(prepared)) {
+                        "No se pudo finalizar la copia privada."
                     }
                 }
-                status("Etapa 3/3 · Iniciando el motor original de nx2ARM…")
-                odysseyPackReady = false
-                PortService.start(this@MainActivity, stagedGame.absolutePath, nxPrefs.keys, false, false, false,
-                    com.nx.android.domain.ALIAS_AUTO, "", firmwareRepository.folder ?: "", false, null, false, "")
-                getSharedPreferences("ou_odyssey", MODE_PRIVATE).edit()
-                    .putString("prepared_source_path", stagedGame.absolutePath)
+                status("Etapa 3/3 · Validando el paquete portable de nx2ARM…")
+                val detected = withContext(Dispatchers.IO) {
+                    LibraryFileScanner.portFromPack(prepared)
+                } ?: error(
+                    "No es un paquete portable nx2ARM: falta nx2a-data.json válido y RomFS/."
+                )
+                require(detected.titleId.equals("0100000000010000", ignoreCase = true)) {
+                    "El paquete no corresponde a Super Mario Odyssey (Title ID ${detected.titleId})."
+                }
+                val imported = withContext(Dispatchers.IO) { libraryState.importPack(prepared) }
+                require(imported.ok || imported.failure == "already_imported") {
+                    "nx2ARM rechazó el paquete portable: ${imported.failure ?: "error desconocido"}."
+                }
+                prefs.edit()
+                    .putString("prepared_pack_path", prepared.canonicalPath)
                     .putString("prepared_resolution", resolutionMode)
-                    .remove("prepared_pack_path")
-                    .putBoolean("portable_pack_verified", false)
+                    .putBoolean("portable_pack_verified", true)
                     .apply()
-                status("Motor original nx2ARM iniciado. El progreso y el registro se muestran aquí; al terminar se habilitará JUGAR.", true)
+                odysseyPackReady = true
+                status(
+                    "Paquete portable de nx2ARM validado e importado: ${detected.name.ifBlank { "Super Mario Odyssey" }}. " +
+                        "Title ID ${detected.titleId}. El botón JUGAR ya puede abrir el paquete registrado.",
+                    true
+                )
             } catch (error: Exception) {
-                status("No se pudo iniciar la preparación nx2ARM: ${error.message ?: error.javaClass.simpleName}", true)
+                status("No se pudo importar el paquete: ${error.message ?: error.javaClass.simpleName}", true)
             } finally {
                 preparationRunning = false
             }
@@ -239,7 +249,7 @@ private fun OdysseyApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var resolutionMode by remember { mutableStateOf(savedResolution) }
-    var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu archivo de juego y configura tus recursos.") }
+    var notice by remember { mutableStateOf("Selecciona un paquete portable ya exportado por nx2ARM.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -266,7 +276,7 @@ private fun OdysseyApp(
             context.getSharedPreferences("ou_odyssey", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Se buscará un único archivo de juego compatible."
+            notice = "Carpeta guardada. Análisis del paquete portable iniciado."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -365,12 +375,12 @@ private fun OdysseyApp(
                                 }
                             }
                         },
-                        enabled = folder != null && keys != null && !preparing && !portState.running,
+                        enabled = folder != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "INICIANDO NX2ARM…" else "PREPARAR JUEGO", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "IMPORTANDO PAQUETE…" else "IMPORTAR PAQUETE NX2ARM", fontWeight = FontWeight.Bold)
                     }
                     if (canPlay) {
                         Button(
@@ -387,7 +397,7 @@ private fun OdysseyApp(
                         }
                     } else {
                         Text(
-                            "JUGAR aparecerá cuando el motor original nx2ARM termine correctamente la preparación.",
+                            "JUGAR aparecerá cuando se importe un paquete portable de Odyssey válido de nx2ARM.",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -403,9 +413,9 @@ private fun OdysseyApp(
                 Text("INICIO DIRECTO", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Motor original nx2ARM", fontWeight = FontWeight.Bold)
-                        Text("OU-Odyssey entrega el archivo seleccionado al PortService original de nx2ARM. No sustituye el motor por un importador de archivos.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else if (keys == null) "Estado: falta seleccionar Prod.keys." else "Estado: listo para iniciar el motor nx2ARM.",
+                        Text("Comprobación automática al abrir OU-Odyssey", fontWeight = FontWeight.Bold)
+                        Text("Importa una carpeta portable ya exportada por nx2ARM. El launcher valida el manifiesto, el Title ID y RomFS antes de habilitar JUGAR.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar el paquete portable." else "Estado: carpeta seleccionada; falta validar el paquete nx2ARM.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
@@ -483,22 +493,6 @@ private fun ResourceCard(title: String, description: String, selected: Boolean, 
     }
 }
 
-private fun findNx2ArmGameFiles(root: DocumentFile): List<DocumentFile> {
-    val accepted = setOf("nsp", "xci", "nsz", "xcz")
-    val found = mutableListOf<DocumentFile>()
-    val pending = ArrayDeque<Pair<DocumentFile, Int>>()
-    pending.add(root to 0)
-    while (pending.isNotEmpty() && found.size < 3) {
-        val (directory, depth) = pending.removeLast()
-        if (depth > 12) continue
-        for (child in directory.listFiles()) {
-            if (child.isDirectory) pending.add(child to depth + 1)
-            else if (child.isFile && child.name?.substringAfterLast(".", "")?.lowercase() in accepted) found.add(child)
-            if (found.size >= 3) break
-        }
-    }
-    return found
-}
 private fun copyDocument(context: android.content.Context, uri: Uri, destination: File) {
     destination.parentFile?.mkdirs()
     val input = context.contentResolver.openInputStream(uri)
