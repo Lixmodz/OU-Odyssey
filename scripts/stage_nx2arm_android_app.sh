@@ -59,8 +59,14 @@ new = """        if (intent.hasExtra(EXTRA_TAB)) {
 if old not in s:
     raise SystemExit("Could not locate nx2ARM onNewIntent build-tab gate")
 s = s.replace(old, new, 1)
+old_tab = "    var launchTab = 0"
+new_tab = "    var launchTab by mutableStateOf(0)"
+if old_tab not in s:
+    raise SystemExit("Could not locate nx2ARM launchTab state declaration")
+s = s.replace(old_tab, new_tab, 1)
 p.write_text(s, encoding="utf-8")
 print("PASS: nx2ARM accepts a BUILDS-tab request on warm launches.")
+print("PASS: launchTab is observable so Compose switches tabs on warm launches.")
 PY
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
