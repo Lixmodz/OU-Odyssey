@@ -107,13 +107,26 @@ if old not in main:
     raise SystemExit("Could not locate AppRoot call for game-picker handoff")
 main = main.replace(old, new, 1)
 
-app_root = root.index("fun AppRoot(")
-param = "    onExportBuildCore: ((String, String) -> Unit)? = null,"
-param_at = root.find(param, app_root)
-if param_at < 0:
-    raise SystemExit("Could not locate AppRoot onExportBuildCore parameter")
-param_end = param_at + len(param)
-root = root[:param_end] + "\n    openGamePicker: Boolean = false,\n    onGamePickerHandled: () -> Unit = {}," + root[param_end:]
+import re
+signature = re.search(r"fun\s+AppRoot\s*\([\s\S]*?\)\s*\{", root)
+if not signature:
+    raise SystemExit("Could not locate complete AppRoot function signature")
+header = signature.group(0)
+if "openGamePicker:" not in header:
+    patched_header = header.replace(
+        ") {",
+        "    openGamePicker: Boolean = false,\n    onGamePickerHandled: () -> Unit = {},\n) {",
+        1
+    )
+    if patched_header == header:
+        raise SystemExit("Could not insert picker parameters into AppRoot signature")
+    root = root[:signature.start()] + patched_header + root[signature.end():]
+elif "onGamePickerHandled:" not in header:
+    raise SystemExit("AppRoot has only one of the required picker parameters")
+if root.count("openGamePicker: Boolean = false") != 1:
+    raise SystemExit("AppRoot picker parameter count is not exactly one")
+if root.count("onGamePickerHandled: () -> Unit = {}") != 1:
+    raise SystemExit("AppRoot picker callback count is not exactly one")
 
 old = '    val buildsViewModel: BuildsViewModel = hiltViewModel()'
 new = old + '''
@@ -132,6 +145,17 @@ new = old + '''
 if old not in root:
     raise SystemExit("Could not locate BuildsViewModel initialization in AppRoot")
 root = root.replace(old, new, 1)
+
+# Fail during staging rather than letting Kotlin report unresolved references later.
+signature = re.search(r"fun\s+AppRoot\s*\([\s\S]*?\)\s*\{", root)
+header = signature.group(0) if signature else ""
+if "openGamePicker: Boolean = false" not in header or "onGamePickerHandled: () -> Unit = {}" not in header:
+    raise SystemExit("Picker parameters are not inside the AppRoot signature")
+if "LaunchedEffect(openGamePicker)" not in root:
+    raise SystemExit("Picker effect was not inserted")
+if "openGamePicker = launchPickGame" not in main or "onGamePickerHandled = { launchPickGame = false }" not in main:
+    raise SystemExit("MainActivity does not pass both picker arguments")
+
 
 main_path.write_text(main, encoding="utf-8")
 root_path.write_text(root, encoding="utf-8")
