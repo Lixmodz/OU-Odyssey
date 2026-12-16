@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
                 }
                 status("Etapa 3/3 · Verificando integridad y guardando la preparación…")
                 val summary = withContext(Dispatchers.IO) {
-                    inspectGameFolder(this@MainActivity, Uri.fromFile(prepared))
+                    inspectGameFolder(this@MainActivity, source)
                 }
                 prefs.edit()
                     .putString("prepared_source_path", prepared.canonicalPath)
