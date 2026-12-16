@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity() {
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onPrepare = { _, _, _, report ->
                         startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
-                            .putExtra(Nx2MainActivity.EXTRA_TAB, 1))
+                            .putExtra(Nx2MainActivity.EXTRA_TAB, 1)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                         report("Abriendo la pantalla BUILDS original de nx2ARM para recopilar el juego.", true)
                     }
                 )
