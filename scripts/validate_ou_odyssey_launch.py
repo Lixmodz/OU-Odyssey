@@ -19,11 +19,12 @@ def main() -> int:
     app = APP.read_text(encoding="utf-8")
     activity = ACTIVITY.read_text(encoding="utf-8")
 
-    require(app, 'Text("OU-ODYSSEY")', "launcher uses the dedicated OU-Odyssey brand header")
-    require(app, 'Text("FOLDER GAME"', "launcher exposes the folder-first game flow")
+    require(app, 'Text("OU-ODYSSEY",', "launcher uses the dedicated OU-Odyssey brand header")
+    require(app, 'FOLDER GAME', "launcher exposes the folder-first game flow")
     require(app, 'actions.onRunByTitleId(titleId)', "PLAY delegates to nx2ARM action")
-    require(app, 'enabled = chosen?.pack != null && titleId.isNotBlank() && !port.running',
-            "PLAY requires a registered pack, title ID, and idle runtime")
+    require(app, 'if (chosen?.pack != null)', "PLAY is only rendered for a registered prepared pack")
+    require(app, 'enabled = chosenSource != null && !port.running',
+            "preparation requires a selected source and idle runtime")
     require(activity, 'onRunByTitleId = { titleId ->', "MainActivity handles title-ID launch")
     require(activity, 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT', "launcher is locked to portrait")
     require(activity, 'prefs.put(PrefsStore.OB_COMPLETED, true)', "nx2ARM welcome wizard is bypassed in favor of launcher UI")
