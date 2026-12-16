@@ -427,7 +427,7 @@ private fun OdysseyApp(
                         onClick = {
                             val gameFolder = folder
                             val keyFile = keys
-                            if (gameFolder != null && keyFile != null && !preparing) {
+                            if (gameFolder != null && keyFile != null && driver != null && firmware != null && !preparing) {
                                 preparing = true
                                 onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
                                     notice = message
@@ -435,7 +435,7 @@ private fun OdysseyApp(
                                 }
                             }
                         },
-                        enabled = folder != null && keys != null && !preparing,
+                        enabled = folder != null && keys != null && driver != null && firmware != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
