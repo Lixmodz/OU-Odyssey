@@ -128,62 +128,75 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { report(message, done) }
             }
             try {
-                check(!portState.running) { "nx2ARM ya tiene un proceso en curso." }
-                status("Etapa 1/4 · Revisando Folder Game…")
-                val folderReport = withContext(Dispatchers.IO) {
-                    inspectGameFolder(this@MainActivity, Uri.parse(gameFolderUri))
-                }
-                require(!folderReport.startsWith("No se pudo") &&
-                    !folderReport.contains("no se reconoció un contenedor compatible")) {
-                    "Folder Game no contiene un formato reconocible. $folderReport"
-                }
-
-                status("Etapa 2/4 · Comprobando Prod.keys…")
-                val keyUri = Uri.parse(keysUri)
-                val keyName = DocumentFile.fromSingleUri(this@MainActivity, keyUri)?.name.orEmpty()
+                check(!preparationRunning) { "Ya hay una preparación en curso." }
+                preparationRunning = true
+                val keyName = DocumentFile.fromSingleUri(this@MainActivity, Uri.parse(keysUri))?.name.orEmpty()
                 require(keyName.equals("prod.keys", ignoreCase = true)) {
                     "El archivo seleccionado no se llama Prod.keys."
                 }
-                withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(keyUri)?.use { stream ->
-                        require(stream.read() >= 0) { "Prod.keys está vacío." }
-                    } ?: error("Android no pudo abrir Prod.keys.")
-                }
-
-                status("Etapa 3/4 · Comprobando Driver Vulkan y Firmware…")
-                val resourcePrefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
-                val driverUri = Uri.parse(resourcePrefs.getString("driver_uri", null)
+                val prefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
+                val driverUri = Uri.parse(prefs.getString("driver_uri", null)
                     ?: error("Selecciona un Driver Vulkan."))
                 val driverName = DocumentFile.fromSingleUri(this@MainActivity, driverUri)?.name.orEmpty()
                 require(driverName.endsWith(".zip", true) || driverName.endsWith(".so", true)) {
                     "El driver debe ser un ZIP o una biblioteca .so."
                 }
-                val firmwareUri = Uri.parse(resourcePrefs.getString("firmware_uri", null)
+                val firmwareUri = Uri.parse(prefs.getString("firmware_uri", null)
                     ?: error("Selecciona el Firmware."))
                 val firmwareName = DocumentFile.fromSingleUri(this@MainActivity, firmwareUri)?.name.orEmpty()
                 require(firmwareName.endsWith(".zip", true)) {
                     "El firmware seleccionado debe ser un archivo ZIP."
                 }
+
+                status("Etapa 1/3 · Abriendo Folder Game…")
+                val source = Uri.parse(gameFolderUri)
+                val root = DocumentFile.fromTreeUri(this@MainActivity, source)
+                    ?: error("No se pudo abrir Folder Game. Vuelve a seleccionarla.")
+                require(root.isDirectory) { "Folder Game no es una carpeta." }
+                val appFiles = File(getExternalFilesDir(null) ?: filesDir, "ou-odyssey").apply {
+                    if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado.")
+                }
+                val staging = File(appFiles, "game-source.tmp")
+                val prepared = File(appFiles, "game-source")
+                status("Etapa 2/3 · Copiando archivos al almacenamiento privado…")
                 withContext(Dispatchers.IO) {
-                    listOf(driverUri, firmwareUri).forEach { uri ->
-                        contentResolver.openInputStream(uri)?.use { stream ->
-                            require(stream.read() >= 0) { "Uno de los recursos seleccionados está vacío." }
-                        } ?: error("Android no pudo abrir uno de los recursos seleccionados.")
+                    staging.deleteRecursively()
+                    copyDocumentTree(this@MainActivity, source, staging) { count ->
+                        status("Copiando archivos de Folder Game: $count")
+                    }
+                    verifyDocumentTreeCopy(this@MainActivity, source, staging)
+                    require(staging.listFiles()?.isNotEmpty() == true) {
+                        "Folder Game no contiene archivos."
+                    }
+                    prepared.deleteRecursively()
+                    check(staging.renameTo(prepared)) {
+                        "No se pudo finalizar la copia privada."
                     }
                 }
-
-                status("Etapa 4/4 · Verificación completada.")
+                status("Etapa 3/3 · Verificando integridad y guardando la preparación…")
+                val summary = withContext(Dispatchers.IO) {
+                    inspectGameFolder(this@MainActivity, Uri.fromFile(prepared))
+                }
+                prefs.edit()
+                    .putString("prepared_source_path", prepared.canonicalPath)
+                    .putString("prepared_resolution", resolutionMode)
+                    .putBoolean("source_copy_verified", true)
+                    .apply()
                 status(
-                    "Recursos reconocidos. $folderReport. La verificación terminó correctamente; " +
-                        "la conversión del paquete y el inicio del juego siguen pendientes.",
+                    "Archivos copiados y verificados correctamente. $summary. " +
+                        "Los originales se conservaron. Esto prepara la copia local, " +
+                        "pero todavía no genera un paquete ejecutable ni inicia el juego.",
                     true
                 )
             } catch (error: Exception) {
-                status("No se pudo completar la verificación: ${error.message ?: error.javaClass.simpleName}", true)
+                status("No se pudo preparar la copia: ${error.message ?: error.javaClass.simpleName}", true)
+            } finally {
+                preparationRunning = false
             }
         }
     }
 
+    @Volatile private var preparationRunning: Boolean = false
 
 }
 
@@ -335,7 +348,7 @@ private fun OdysseyApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "VERIFICANDO RECURSOS…" else "VERIFICAR Y PREPARAR", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "VERIFICANDO RECURSOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
