@@ -113,7 +113,7 @@ param_at = root.find(param, app_root)
 if param_at < 0:
     raise SystemExit("Could not locate AppRoot onExportBuildCore parameter")
 param_end = param_at + len(param)
-root = root[:param_end] + "\\n    openGamePicker: Boolean = false,\\n    onGamePickerHandled: () -> Unit = {}," + root[param_end:]
+root = root[:param_end] + "\n    openGamePicker: Boolean = false,\n    onGamePickerHandled: () -> Unit = {}," + root[param_end:]
 
 old = '    val buildsViewModel: BuildsViewModel = hiltViewModel()'
 new = old + '''
