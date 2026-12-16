@@ -111,14 +111,30 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                             onRequest(PickerRequest(PickerMode.FILE, emptySet(), null,
                                 locale.str(R.string.onb_choose_prod_keys),
                                 onPicked = { f -> actions.onSetKeys(f.path) }))
-                        }) { Text("🔑   PROD KEYS                         Añadir", color = Color(0xFFEAF0F7)) }
+                        }) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("🔑   PROD KEYS", color = Color(0xFFEAF0F7))
+                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         TextButton(modifier = Modifier.fillMaxWidth(), onClick = {
                             onRequest(PickerRequest(PickerMode.FILE, setOf("zip"), null,
                                 locale.str(R.string.fw_pick),
                                 onPicked = { f -> actions.onImportFirmware(f) }))
-                        }) { Text("📦   FIRMWARE                           Añadir", color = Color(0xFFEAF0F7)) }
+                        }) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("📦   FIRMWARE", color = Color(0xFFEAF0F7))
+                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         TextButton(modifier = Modifier.fillMaxWidth(), onClick = onDrivers) {
-                            Text("🎮   DRIVER VULKAN                   Añadir", color = Color(0xFFEAF0F7))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("🎮   DRIVER VULKAN", color = Color(0xFFEAF0F7))
+                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                     Text(if (port.running) "Preparación en curso…" else "INICIO DIRECTO",
@@ -153,6 +169,8 @@ def main() -> int:
     updated = updated.replace(CLOSE_ANCHOR,
         '                }\n            }\n            }\n            if (port.running || buildsViewModel.gameInfo.reading) {', 1)
     checks = ["actions.onSetKeys(f.path)", "actions.onImportFirmware(f)", "onDrivers",
+              'Text("🔑   PROD KEYS"', 'Text("📦   FIRMWARE"', 'Text("🎮   DRIVER VULKAN"',
+              'Text("Añadir"', "Arrangement.SpaceBetween",
               "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal",
               "onSelect = { tab = it.ordinal }", "onRefresh = { lib.rescan() }",
               "onSettings = { settingsOpen = true }", "onFaq = { faqOpen = true }"]
