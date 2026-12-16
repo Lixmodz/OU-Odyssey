@@ -183,8 +183,8 @@ def main() -> int:
               "onSettings = { settingsOpen = true }", "onFaq = { faqOpen = true }"]
     missing = [x for x in checks if x not in updated]
     if missing: raise SystemExit(f"home wiring validation failed: {missing}")
-    if updated.count(TOPBAR) != 1 or updated.index(HEADER) > updated.index(TOPBAR):
-        raise SystemExit("navigation validation failed: expected one original TopBar below OU-Odyssey header")
+    if TOPBAR in updated:
+        raise SystemExit("navigation validation failed: nx2ARM TopBar must not be visible in the dedicated launcher")
     if updated.count(HEADER) != 1 or updated.count(MARKER) != 1:
         raise SystemExit("branding validation failed: expected one OU-Odyssey header and one dedicated home")
     if "sources.take(20)" not in updated or "sources.singleOrNull()" not in updated:
