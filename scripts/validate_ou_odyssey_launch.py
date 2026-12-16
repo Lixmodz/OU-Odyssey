@@ -31,9 +31,9 @@ def main() -> int:
     require(ui, 'driverPicker.launch(arrayOf("*/*"))', "Vulkan driver file picker")
     require(ui, 'keysPicker.launch(arrayOf("*/*"))', "Prod.keys selection button")
     require(ui, 'firmwarePicker.launch(arrayOf("*/*"))', "firmware selection button")
-    require(ui, 'putString("driver_uri", uri.toString())', "selected driver URI is saved")
-    require(ui, 'putString("keys_uri", uri.toString())', "selected keys URI is saved")
-    require(ui, 'putString("firmware_uri", uri.toString())', "selected firmware URI is saved")
+    require(ui, 'onSave("driver_uri", uri.toString())', "selected driver URI is saved")
+    require(ui, 'onSave("keys_uri", uri.toString())', "selected keys URI is saved")
+    require(ui, 'onSave("firmware_uri", uri.toString())', "selected firmware URI is saved")
     require(ui, 'enabled = false', "game start is not falsely presented as operational")
 
     forbid(ui, 'PortService.start(', "game-data processing / launch callback")
