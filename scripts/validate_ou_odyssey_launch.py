@@ -32,7 +32,6 @@ def main() -> int:
     require(ui, 'GameShortcuts.EXTRA_TITLE_ID, ODYSSEY_TITLE_ID', "Play hands the selected game to nx2ARM")
     require(ui, 'verifyDocumentTreeCopy(this@MainActivity, Uri.parse(gameFolderUri), gameFolder)',
             "private staging copy is verified")
-    require(ui, 'deleteCopiedSourceFiles', "source cleanup is absent from launcher source") if False else None
     if 'deleteCopiedSourceFiles' in ui:
         raise SystemExit("FAIL: launcher must never delete the user's selected source files")
     require(runtime, 'else runGate(ported.pack, ported.name)', "nx2ARM launch enters its shared run gate")
