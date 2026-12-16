@@ -21,6 +21,26 @@ cp -a "$SRC/res/." "$DEST/res/"
 # Apply a small OU-Odyssey launcher layer without replacing nx2ARM app state or navigation.
 python3 scripts/apply_ou_odyssey_quick_launcher.py "$DEST/java/com/nx/android/app/AppRoot.kt"
 
+# OU-Odyssey is a single-game portrait launcher. Keep nx2ARM's runtime and permission
+# APIs, but replace its separate welcome wizard with the launcher's own resource flow.
+python3 - "$DEST/java/com/nx/android/MainActivity.kt" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+old_onboarding = "if (!prefs.bool(PrefsStore.OB_COMPLETED)) onboarding.open()"
+if old_onboarding not in source:
+    raise SystemExit("Could not locate nx2ARM first-run onboarding gate")
+source = source.replace(old_onboarding,
+    "if (!prefs.bool(PrefsStore.OB_COMPLETED)) prefs.put(PrefsStore.OB_COMPLETED, true)", 1)
+old_orientation = """if (open) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE"""
+if old_orientation not in source:
+    raise SystemExit("Could not locate nx2ARM orientation switch")
+source = source.replace(old_orientation, "ActivityInfo.SCREEN_ORIENTATION_PORTRAIT", 1)
+path.write_text(source, encoding="utf-8")
+print("PASS: OU-Odyssey opens directly in portrait without nx2ARM welcome wizard")
+PY
+
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
