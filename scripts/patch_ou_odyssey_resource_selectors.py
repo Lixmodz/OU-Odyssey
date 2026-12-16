@@ -24,8 +24,8 @@ replace_once(
     "pass nx2ARM driver repository",
 )
 replace_once(
-    "    portState: PortState,\n    onSave: (String, String) -> Unit,\n",
-    "    portState: PortState,\n    driverRepository: DriverRepository,\n    onSave: (String, String) -> Unit,\n",
+    "    portState: PortState,\n    canPlay: Boolean,\n    onPlay: () -> Unit,\n    onSave: (String, String) -> Unit,\n",
+    "    portState: PortState,\n    canPlay: Boolean,\n    onPlay: () -> Unit,\n    driverRepository: DriverRepository,\n    onSave: (String, String) -> Unit,\n",
     "launcher driver repository parameter",
 )
 replace_once(
