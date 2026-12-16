@@ -3,7 +3,7 @@ name: OU-Odyssey full Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/portable-pack-import]
     paths:
       - '.github/workflows/android-full-apk.yml'
       - 'app/build.gradle.kts'
