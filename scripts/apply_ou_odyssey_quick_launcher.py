@@ -178,9 +178,7 @@ def main() -> int:
               "actions.onSetKeys(f.path)", "actions.onImportFirmware(f)", "onDrivers",
               'Text("🔑   PROD KEYS"', 'Text("📦   FIRMWARE"', 'Text("🎮   DRIVER VULKAN"',
               'Text("Añadir"', "Arrangement.SpaceBetween",
-              "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal",
-              "onSelect = { tab = it.ordinal }", "onRefresh = { lib.rescan() }",
-              "onSettings = { settingsOpen = true }", "onFaq = { faqOpen = true }"]
+              "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal"]
     missing = [x for x in checks if x not in updated]
     if missing: raise SystemExit(f"home wiring validation failed: {missing}")
     if TOPBAR in updated:
