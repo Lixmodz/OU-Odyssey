@@ -41,6 +41,41 @@ path.write_text(source, encoding="utf-8")
 print("PASS: OU-Odyssey opens directly in portrait without nx2ARM welcome wizard")
 PY
 
+# Hide nx2ARM's first-run update popup and AI assistant surfaces in this single-game edition.
+python3 - "$DEST/java/com/nx/android/MainActivity.kt" "$DEST/java/com/nx/android/app/AppRoot.kt" <<'PY'
+import pathlib, re, sys
+activity = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+a = activity.read_text(encoding="utf-8")
+r = root.read_text(encoding="utf-8")
+
+update_gate = "if (prefs.bool(PrefsStore.OB_COMPLETED)) update.checkQuietly()"
+if update_gate not in a:
+    raise SystemExit("Could not locate nx2ARM automatic update check")
+a = a.replace(update_gate, "// OU-Odyssey: automatic nx2ARM update checks are disabled.", 1)
+
+intro_start = "            if (!updateShowing && agentSetup.shouldIntroduce && prefs.bool(PrefsStore.OB_COMPLETED)) {"
+intro_end = "            }\n            Box(Modifier.weight(1f)) {"
+start = r.find(intro_start)
+if start < 0:
+    raise SystemExit("Could not locate nx2ARM AI introduction dialog")
+end = r.find(intro_end, start)
+if end < 0:
+    raise SystemExit("Could not locate end of nx2ARM AI introduction dialog")
+r = r[:start] + "            Box(Modifier.weight(1f)) {" + r[end + len(intro_end):]
+
+if "            UpdatePopup(updateViewModel)" not in r:
+    raise SystemExit("Could not locate nx2ARM update popup")
+r = r.replace("            UpdatePopup(updateViewModel)\n", "", 1)
+if "val agentReady = agentSetup.ready" not in r:
+    raise SystemExit("Could not locate nx2ARM AI assistant visibility gate")
+r = r.replace("val agentReady = agentSetup.ready", "val agentReady = false // OU-Odyssey hides the nx2ARM AI assistant.", 1)
+
+activity.write_text(a, encoding="utf-8")
+root.write_text(r, encoding="utf-8")
+print("PASS: nx2ARM update popup/check and AI assistant entry points hidden in OU-Odyssey")
+PY
+
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
