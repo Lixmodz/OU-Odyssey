@@ -18,6 +18,31 @@ mkdir -p "$DEST/java" "$DEST/res"
 cp -a "$SRC/java/." "$DEST/java/"
 cp -a "$SRC/res/." "$DEST/res/"
 
+# Apply OU-Odyssey visual identity to the shared Compose theme only.
+# This deliberately leaves every screen, callback, importer and runtime flow intact.
+python3 - "$DEST/java/com/nx/android/core/ui/theme/Theme.kt" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+colors = {
+    "Background": "0xFF090D18",
+    "Surface": "0xFF151D30",
+    "Cream": "0xFFEAF2FF",
+    "Brand": "0xFF7C6CFF",
+    "Ready": "0xFF42D6A4",
+    "Building": "0xFFFFC857",
+    "Unbuilt": "0xFF8994AA",
+    "Danger": "0xFFFF6B83",
+}
+for name, value in colors.items():
+    pattern = rf'(val {name} = Color\()0x[0-9A-Fa-f]{{8}}(\))'
+    source, count = re.subn(pattern, rf'\g<1>{value}\g<2>', source, count=1)
+    if count != 1:
+        raise SystemExit(f"Could not safely theme NxPalette.{name}")
+path.write_text(source, encoding="utf-8")
+print("PASS: OU-Odyssey visual palette applied to all shared Compose screens")
+PY
+
 # Apply a small OU-Odyssey launcher layer without replacing nx2ARM app state or navigation.
 python3 scripts/apply_ou_odyssey_quick_launcher.py "$DEST/java/com/nx/android/app/AppRoot.kt"
 
