@@ -34,10 +34,13 @@ def main() -> int:
     require(ui, 'onSave("driver_uri", uri.toString())', "selected driver URI is saved")
     require(ui, 'onSave("keys_uri", uri.toString())', "selected keys URI is saved")
     require(ui, 'onSave("firmware_uri", uri.toString())', "selected firmware URI is saved")
-    require(ui, 'else "PREPARAR ARCHIVOS"', "preparation button has an accurate action label")
-    require(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "button copies selected game folder into private app storage")
-    require(ui, 'verifyDocumentTreeCopy(this@MainActivity, source, staging)', "copied game folder is integrity-verified")
-    require(ui, '.putBoolean("source_copy_verified", true)', "verified preparation state is persisted")
+    require(ui, 'else "IMPORTAR PAQUETE NX2ARM"', "button clearly imports an existing nx2ARM portable pack")
+    require(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "selected portable pack is staged in app storage")
+    require(ui, 'verifyDocumentTreeCopy(this@MainActivity, source, staging)', "staged portable pack is integrity-verified")
+    require(ui, 'LibraryFileScanner.portFromPack(prepared)', "portable pack manifest is inspected by nx2ARM scanner")
+    require(ui, 'libraryState.importPack(prepared)', "portable pack is registered in nx2ARM library")
+    require(ui, 'prepared_pack_path', "imported package path is persisted for launch readiness")
+    require(ui, 'portable_pack_verified', "portable package validation state is persisted")
     require(ui, 'LibraryFileScanner.portFromPack(File(path))', "JUGAR checks nx2ARM's indexed package")
     require(ui, 'if (canPlay)', "JUGAR is hidden until a valid package exists")
     require(ui, 'Text("   JUGAR"', "dedicated JUGAR button exists")
@@ -49,9 +52,9 @@ def main() -> int:
     forbid(ui, 'nxPrefs.writeKeys(', "key installation into the runtime")
     forbid(ui, 'copyDocument(this@MainActivity, Uri.parse(keysUri)', "protected key-file ingestion")
 
-    require(ui, 'Los originales se conservaron.', "source files are explicitly preserved")
-    print("PASS: safe local file preparation and verified nx2ARM launch gate are connected.")
-    print("NOTE: JUGAR only appears for an already indexed valid package; this does not generate protected game packages.")
+    require(ui, 'No es un paquete portable nx2ARM', "raw folders are not falsely reported as compiled packages")
+    print("PASS: nx2ARM portable-pack import, validation, and launch gate are connected.")
+    print("NOTE: this imports an already generated portable pack; it does not compile raw encrypted game dumps.")
     return 0
 
 
