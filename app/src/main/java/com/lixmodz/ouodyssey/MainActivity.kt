@@ -7,6 +7,7 @@ import com.nx.android.PortService
 import com.nx.android.MainActivity as Nx2MainActivity
 import com.nx.android.app.GameShortcuts
 import com.nx.android.appstate.PortState
+import com.nx.android.appstate.LibraryState
 import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
 import com.nx.android.data.library.LibraryFileScanner
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
     private var odysseyPackReady by mutableStateOf(false)
     @Inject lateinit var environmentSetup: EnvironmentSetup
     @Inject lateinit var portState: PortState
+    @Inject lateinit var libraryState: LibraryState
     @Inject lateinit var nxPrefs: PrefsStore
     @Inject lateinit var driverRepository: DriverRepository
     @Inject lateinit var firmwareRepository: FirmwareRepository
@@ -134,23 +136,9 @@ class MainActivity : ComponentActivity() {
             try {
                 check(!preparationRunning) { "Ya hay una preparación en curso." }
                 preparationRunning = true
-                val keyName = DocumentFile.fromSingleUri(this@MainActivity, Uri.parse(keysUri))?.name.orEmpty()
-                require(keyName.equals("prod.keys", ignoreCase = true)) {
-                    "El archivo seleccionado no se llama Prod.keys."
-                }
+                // Importa únicamente un paquete portable ya generado por nx2ARM.
+                // Los selectores de recursos permanecen en la interfaz, pero no simulan una compilación.
                 val prefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
-                val driverUri = Uri.parse(prefs.getString("driver_uri", null)
-                    ?: error("Selecciona un Driver Vulkan."))
-                val driverName = DocumentFile.fromSingleUri(this@MainActivity, driverUri)?.name.orEmpty()
-                require(driverName.endsWith(".zip", true) || driverName.endsWith(".so", true)) {
-                    "El driver debe ser un ZIP o una biblioteca .so."
-                }
-                val firmwareUri = Uri.parse(prefs.getString("firmware_uri", null)
-                    ?: error("Selecciona el Firmware."))
-                val firmwareName = DocumentFile.fromSingleUri(this@MainActivity, firmwareUri)?.name.orEmpty()
-                require(firmwareName.endsWith(".zip", true)) {
-                    "El firmware seleccionado debe ser un archivo ZIP."
-                }
 
                 status("Etapa 1/3 · Abriendo Folder Game…")
                 val source = Uri.parse(gameFolderUri)
@@ -162,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val staging = File(appFiles, "game-source.tmp")
                 val prepared = File(appFiles, "game-source")
-                status("Etapa 2/3 · Copiando archivos al almacenamiento privado…")
+                status("Etapa 2/3 · Importando el paquete portable…")
                 withContext(Dispatchers.IO) {
                     staging.deleteRecursively()
                     copyDocumentTree(this@MainActivity, source, staging) { count ->
@@ -177,23 +165,32 @@ class MainActivity : ComponentActivity() {
                         "No se pudo finalizar la copia privada."
                     }
                 }
-                status("Etapa 3/3 · Verificando integridad y guardando la preparación…")
-                val summary = withContext(Dispatchers.IO) {
-                    inspectGameFolder(this@MainActivity, source)
+                status("Etapa 3/3 · Validando el paquete portable de nx2ARM…")
+                val detected = withContext(Dispatchers.IO) {
+                    LibraryFileScanner.portFromPack(prepared)
+                } ?: error(
+                    "No es un paquete portable nx2ARM: falta nx2a-data.json válido y RomFS/."
+                )
+                require(detected.titleId.equals("0100000000010000", ignoreCase = true)) {
+                    "El paquete no corresponde a Super Mario Odyssey (Title ID ${detected.titleId})."
+                }
+                val imported = withContext(Dispatchers.IO) { libraryState.importPack(prepared) }
+                require(imported.ok || imported.failure == "already_imported") {
+                    "nx2ARM rechazó el paquete portable: ${imported.failure ?: "error desconocido"}."
                 }
                 prefs.edit()
-                    .putString("prepared_source_path", prepared.canonicalPath)
+                    .putString("prepared_pack_path", prepared.canonicalPath)
                     .putString("prepared_resolution", resolutionMode)
-                    .putBoolean("source_copy_verified", true)
+                    .putBoolean("portable_pack_verified", true)
                     .apply()
+                odysseyPackReady = true
                 status(
-                    "Archivos copiados y verificados correctamente. $summary. " +
-                        "Los originales se conservaron. Esto prepara la copia local, " +
-                        "pero todavía no genera un paquete ejecutable ni inicia el juego.",
+                    "Paquete portable de nx2ARM validado e importado: ${detected.name.ifBlank { "Super Mario Odyssey" }}. " +
+                        "Title ID ${detected.titleId}. El botón JUGAR ya puede abrir el paquete registrado.",
                     true
                 )
             } catch (error: Exception) {
-                status("No se pudo preparar la copia: ${error.message ?: error.javaClass.simpleName}", true)
+                status("No se pudo importar el paquete: ${error.message ?: error.javaClass.simpleName}", true)
             } finally {
                 preparationRunning = false
             }
@@ -203,9 +200,12 @@ class MainActivity : ComponentActivity() {
     @Volatile private var preparationRunning: Boolean = false
 
     private fun refreshOdysseyPackState() {
-        val path = runCatching {
+        val prefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
+        val importedPath = prefs.getString("prepared_pack_path", "").orEmpty()
+        val indexedPath = runCatching {
             nxPrefs.json(PrefsStore.LIB_PACKS).optString("0100000000010000")
         }.getOrDefault("")
+        val path = importedPath.ifBlank { indexedPath }
         val ported = if (path.isBlank()) null else
             runCatching { LibraryFileScanner.portFromPack(File(path)) }.getOrNull()
         odysseyPackReady = ported?.titleId?.equals("0100000000010000", ignoreCase = true) == true
