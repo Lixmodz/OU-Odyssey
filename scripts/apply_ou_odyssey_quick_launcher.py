@@ -23,13 +23,13 @@ HEADER = """            Row(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("OU-ODYSSEY", style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black, color = Color(0xFF7C6CFF))
+                        fontWeight = FontWeight.Black, color = Color(0xFFB8F34A))
                     Text("SUPER MARIO ODYSSEY  ·  ANDROID",
-                        style = MaterialTheme.typography.labelMedium, color = Color(0xFF8994AA))
+                        style = MaterialTheme.typography.labelMedium, color = Color(0xFF9AA7B5))
                 }
                 Text("OD", modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF251F45)).padding(horizontal = 16.dp, vertical = 10.dp),
-                    color = Color(0xFF7C6CFF), fontWeight = FontWeight.Black)
+                    .background(Color(0xFF26351B)).padding(horizontal = 16.dp, vertical = 10.dp),
+                    color = Color(0xFFB8F34A), fontWeight = FontWeight.Black)
             }"""
 HOME = """            // OU-ODYSSEY DEDICATED HOME
             if (Tab.entries[tab] == Tab.LIBRARY) {
@@ -42,16 +42,16 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                        .background(Color(0xFF151D30)).padding(20.dp),
+                        .background(Color(0xFF151D26)).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("✦  TU JUEGO", color = Color(0xFF7C6CFF),
+                        Text("🎮  TU JUEGO", color = Color(0xFFB8F34A),
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Super Mario Odyssey", color = Color(0xFFEAF2FF),
+                        Text("Super Mario Odyssey", color = Color(0xFFF3F6F8),
                             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                         Text("Una experiencia dedicada. Un solo juego. Tu biblioteca siempre lista.",
-                            color = Color(0xFF8994AA), style = MaterialTheme.typography.bodyLarge)
+                            color = Color(0xFF9AA7B5), style = MaterialTheme.typography.bodyLarge)
                         androidx.compose.material3.Button(
-                            modifier = Modifier.fillMaxWidth().height(58.dp),
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
                             onClick = {
                                 onRequest(PickerRequest(PickerMode.DIR, emptySet(), java.io.File("/storage"),
                                     "Selecciona la carpeta del juego",
@@ -66,8 +66,8 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                                     }))
                             }, shape = RoundedCornerShape(16.dp),
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF7C6CFF), contentColor = Color(0xFFFFFFFF))) {
-                            Text("▢   FOLDER GAME", fontWeight = FontWeight.Black)
+                                containerColor = Color(0xFFB8F34A), contentColor = Color(0xFF17200A))) {
+                            Text("📁   FOLDER GAME", fontWeight = FontWeight.Black)
                         }
                         androidx.compose.material3.Button(
                             modifier = Modifier.fillMaxWidth().height(58.dp),
@@ -75,38 +75,38 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                             onClick = { chosenSource?.let { buildsViewModel.setTarget(it); tab = Tab.BUILDS.ordinal } },
                             shape = RoundedCornerShape(16.dp),
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF7C6CFF), contentColor = Color(0xFFFFFFFF),
-                                disabledContainerColor = Color(0xFF29313D),
-                                disabledContentColor = Color(0xFF687383))) {
+                                containerColor = Color(0xFFB8F34A), contentColor = Color(0xFF17200A),
+                                disabledContainerColor = Color(0xFF26313B),
+                                disabledContentColor = Color(0xFF657384))) {
                             Text("PREPARAR JUEGO", fontWeight = FontWeight.Black)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("▱", color = Color(0xFF8994AA))
+                            Text("▱", color = Color(0xFF9AA7B5))
                             Text(when {
                                 chosenSource != null -> chosenSource!!.name
                                 selectedFolder.isNotBlank() -> "Carpeta seleccionada; elige el archivo principal"
                                 else -> "Aún no has seleccionado el juego"
-                            }, color = Color(0xFF8994AA), style = MaterialTheme.typography.bodyMedium,
+                            }, color = Color(0xFF9AA7B5), style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 2)
                         }
                         if (chosen?.pack != null) {
-                            Text("Preparación completada", color = Color(0xFF7C6CFF),
+                            Text("Preparación completada", color = Color(0xFFB8F34A),
                                 fontWeight = FontWeight.SemiBold)
                             androidx.compose.material3.Button(
                                 modifier = Modifier.fillMaxWidth().height(54.dp),
                                 onClick = { actions.onRunByTitleId(titleId) },
                                 shape = RoundedCornerShape(16.dp),
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF7C6CFF), contentColor = Color(0xFFFFFFFF))) {
+                                    containerColor = Color(0xFFB8F34A), contentColor = Color(0xFF17200A))) {
                                 Text("PLAY", fontWeight = FontWeight.Black)
                             }
                         }
                     }
-                    Text("RECURSOS", color = Color(0xFF7C6CFF),
+                    Text("RECURSOS", color = Color(0xFFB8F34A),
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFF151D30)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                        .background(Color(0xFF151D26)).padding(horizontal = 14.dp, vertical = 6.dp)) {
                         TextButton(modifier = Modifier.fillMaxWidth(), onClick = {
                             onRequest(PickerRequest(PickerMode.FILE, emptySet(), null,
                                 locale.str(R.string.onb_choose_prod_keys),
@@ -114,8 +114,8 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                         }) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text("🔑   PROD KEYS", color = Color(0xFFEAF0F7))
-                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                                Text("🔑   PROD KEYS", color = Color(0xFFF3F6F8))
+                                Text("Añadir", color = Color(0xFFB8F34A), fontWeight = FontWeight.SemiBold)
                             }
                         }
                         TextButton(modifier = Modifier.fillMaxWidth(), onClick = {
@@ -125,20 +125,20 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                         }) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text("📦   FIRMWARE", color = Color(0xFFEAF0F7))
-                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                                Text("📦   FIRMWARE", color = Color(0xFFF3F6F8))
+                                Text("Añadir", color = Color(0xFFB8F34A), fontWeight = FontWeight.SemiBold)
                             }
                         }
                         TextButton(modifier = Modifier.fillMaxWidth(), onClick = onDrivers) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text("🎮   DRIVER VULKAN", color = Color(0xFFEAF0F7))
-                                Text("Añadir", color = Color(0xFF7C6CFF), fontWeight = FontWeight.SemiBold)
+                                Text("🎮   DRIVER VULKAN", color = Color(0xFFF3F6F8))
+                                Text("Añadir", color = Color(0xFFB8F34A), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                     Text(if (port.running) "Preparación en curso…" else "INICIO DIRECTO",
-                        color = Color(0xFF8994AA), style = MaterialTheme.typography.bodySmall)
+                        color = Color(0xFF9AA7B5), style = MaterialTheme.typography.bodySmall)
                 }
                 if (showSources) {
                     AlertDialog(onDismissRequest = { showSources = false },
