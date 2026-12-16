@@ -247,7 +247,7 @@ private fun OdysseyApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var resolutionMode by remember { mutableStateOf(savedResolution) }
-    var notice by remember { mutableStateOf("Selecciona la carpeta que contiene tu copia del juego.") }
+    var notice by remember { mutableStateOf("Selecciona un paquete portable ya exportado por nx2ARM.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -274,7 +274,7 @@ private fun OdysseyApp(
             context.getSharedPreferences("ou_odyssey", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Análisis automático iniciado."
+            notice = "Carpeta guardada. Análisis del paquete portable iniciado."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -365,20 +365,20 @@ private fun OdysseyApp(
                         onClick = {
                             val gameFolder = folder
                             val keyFile = keys
-                            if (gameFolder != null && keyFile != null && driver != null && firmware != null && !preparing) {
+                            if (gameFolder != null && !preparing) {
                                 preparing = true
-                                onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
+                                onPrepare(gameFolder, keyFile.orEmpty(), resolutionMode) { message, done ->
                                     notice = message
                                     if (done) preparing = false
                                 }
                             }
                         },
-                        enabled = folder != null && keys != null && driver != null && firmware != null && !preparing,
+                        enabled = folder != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "PREPARANDO ARCHIVOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "IMPORTANDO PAQUETE…" else "IMPORTAR PAQUETE NX2ARM", fontWeight = FontWeight.Bold)
                     }
                     if (canPlay) {
                         Button(
@@ -395,7 +395,7 @@ private fun OdysseyApp(
                         }
                     } else {
                         Text(
-                            "JUGAR aparecerá cuando nx2ARM detecte un paquete de Odyssey válido.",
+                            "JUGAR aparecerá cuando se importe un paquete portable de Odyssey válido de nx2ARM.",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -412,8 +412,8 @@ private fun OdysseyApp(
                 Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Comprobación automática al abrir OU-Odyssey", fontWeight = FontWeight.Bold)
-                        Text("Cuando exista un paquete preparado y validado, OU-Odyssey solicitará su apertura directa al iniciar.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(if (folder == null) "Estado: falta seleccionar Folder Game." else "Estado: carpeta seleccionada; falta preparar el paquete local.",
+                        Text("Importa una carpeta portable ya exportada por nx2ARM. El launcher valida el manifiesto, el Title ID y RomFS antes de habilitar JUGAR.", color = RacingMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (folder == null) "Estado: falta seleccionar el paquete portable." else "Estado: carpeta seleccionada; falta validar el paquete nx2ARM.",
                             color = RacingMuted, style = MaterialTheme.typography.labelSmall)
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
                         Text(
