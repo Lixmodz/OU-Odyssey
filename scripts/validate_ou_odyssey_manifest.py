@@ -69,6 +69,11 @@ def main() -> int:
     if activity.get(ANDROID + "exported", "").lower() != "true":
         raise SystemExit(f"FAIL: launcher {fqcn} must declare android:exported=true")
 
+    if fqcn != "com.lixmodz.ouodyssey.MainActivity":
+        raise SystemExit(f"FAIL: expected the dedicated OU launcher, found {fqcn}")
+    if activity.get(ANDROID + "screenOrientation") != "portrait":
+        raise SystemExit("FAIL: OU-Odyssey launcher must be locked to portrait")
+
     print(f"PASS: {fqcn} is the sole exported MAIN/LAUNCHER activity and its source exists.")
     return 0
 
