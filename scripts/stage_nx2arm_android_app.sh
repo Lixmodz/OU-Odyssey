@@ -39,10 +39,9 @@ if old_orientation not in source:
 source = source.replace(old_orientation, "ActivityInfo.SCREEN_ORIENTATION_PORTRAIT", 1)
 path.write_text(source, encoding="utf-8")
 print("PASS: OU-Odyssey opens directly in portrait without nx2ARM welcome wizard")
+PY
 
-# Route the existing nx2ARM singleTop activity to BUILDS even when it is already
-# on top. Upstream only refreshed launchTab when a buildId was supplied, which
-# made a tab-only request from OU-Odyssey ineffective on warm launches.
+# A tab-only request must work when nx2ARM is already alive (singleTop).
 python3 - "$DEST/java/com/nx/android/MainActivity.kt" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
@@ -63,9 +62,6 @@ s = s.replace(old, new, 1)
 p.write_text(s, encoding="utf-8")
 print("PASS: nx2ARM accepts a BUILDS-tab request on warm launches.")
 PY
-
-PY
-
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
