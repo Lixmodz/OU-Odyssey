@@ -224,8 +224,7 @@ class MainActivity : ComponentActivity() {
                     firmware = firmwarePath,
                     mtReplay = true,
                     packDir = null,
-                    lowMem = false,
-                    vulkanDriver = driverPath
+                    lowMem = false
                 )
                 withTimeout(30_000L) {
                     snapshotFlow { portState.phase }.first { it == PortPhase.RUNNING }
