@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.zip.ZipInputStream
 
 private val OdysseyBg = Color(0xFF090D12)
 private val OdysseyPanel = Color(0xFF151D26)
@@ -57,6 +58,7 @@ private fun OdysseyHome() {
     var folder by remember { mutableStateOf(prefs.getString("game_folder", null)) }
     var driver by remember { mutableStateOf(prefs.getString("driver_uri", null)) }
     var driverName by remember { mutableStateOf(prefs.getString("driver_name", null)) }
+    var driverStatus by remember { mutableStateOf(prefs.getString("driver_status", "Sin validar") ?: "Sin validar") }
     var resolution by remember { mutableStateOf(prefs.getString("resolution_mode", "720p") ?: "720p") }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var notice by remember { mutableStateOf("Selecciona Folder Game para analizar su contenido automáticamente.") }
@@ -82,8 +84,9 @@ private fun OdysseyHome() {
             } catch (_: SecurityException) { }
             driver = uri.toString()
             driverName = DocumentFile.fromSingleUri(context, uri)?.name ?: "Driver seleccionado"
-            prefs.edit().putString("driver_uri", driver).putString("driver_name", driverName).apply()
-            notice = "Driver guardado. No se selecciona ningún driver integrado automáticamente."
+            driverStatus = "Analizando ZIP…"
+            prefs.edit().putString("driver_uri", driver).putString("driver_name", driverName).putString("driver_status", driverStatus).apply()
+            notice = "Archivo seleccionado. Comprobando su estructura…"
         }
     }
 
@@ -92,6 +95,14 @@ private fun OdysseyHome() {
             "Aún no se ha analizado ninguna carpeta."
         } else {
             withContext(Dispatchers.IO) { inspectFolder(context, Uri.parse(folder!!)) }
+        }
+    }
+
+    LaunchedEffect(driver) {
+        if (!driver.isNullOrBlank()) {
+            driverStatus = withContext(Dispatchers.IO) { inspectDriverArchive(context, Uri.parse(driver!!)) }
+            prefs.edit().putString("driver_status", driverStatus).apply()
+            notice = driverStatus
         }
     }
 
@@ -170,6 +181,8 @@ private fun OdysseyHome() {
                         Text("Driver Vulkan", fontWeight = FontWeight.Bold)
                         Text(driverName ?: "Selecciona tu archivo de controlador",
                             color = OdysseyMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        Text(driverStatus, color = if (driverStatus.startsWith("ZIP válido")) OdysseyLime else OdysseyMuted,
+                            style = MaterialTheme.typography.labelSmall, maxLines = 3)
                     }
                     OutlinedButton(onClick = { driverPicker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
                         Text(if (driver == null) "Añadir" else "Cambiar")
@@ -206,6 +219,36 @@ private fun OdysseyHome() {
     }
 }
 
+private fun inspectDriverArchive(context: android.content.Context, uri: Uri): String {
+    return try {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: return "No se pudo leer el archivo seleccionado."
+        input.use { stream ->
+            ZipInputStream(stream).use { zip ->
+                var entries = 0
+                var libraries = 0
+                var metadata = false
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries++
+                    val name = entry.name.lowercase()
+                    if (name.endsWith(".so") && (name.contains("vulkan") || name.contains("freedreno") || name.contains("adreno") || name.contains("turnip"))) libraries++
+                    if (name.endsWith(".json") && (name.contains("meta") || name.contains("driver") || name.contains("manifest"))) metadata = true
+                    zip.closeEntry()
+                    if (entries >= 50000) break
+                }
+                when {
+                    entries == 0 -> "ZIP vacío o ilegible."
+                    libraries > 0 -> "ZIP válido: $libraries biblioteca(s) Vulkan/Adreno detectada(s). Aún falta conectarlo al cargador nx2ARM."
+                    metadata -> "ZIP legible: contiene metadata de driver, pero no se confirmó una biblioteca Vulkan."
+                    else -> "ZIP legible, pero no se reconoció una estructura de driver Vulkan."
+                }
+            }
+        }
+    } catch (e: Exception) {
+        "No se pudo validar como ZIP: " + (e.message ?: "formato no compatible")
+    }
+}
 private fun inspectFolder(context: android.content.Context, uri: Uri): String {
     val root = DocumentFile.fromTreeUri(context, uri)
         ?: return "No se pudo abrir la carpeta seleccionada. Vuelve a elegirla."
