@@ -1,4 +1,5 @@
 name: OU-Odyssey full Android APK
+# Rebuild after fixing the duplicate DriverRepository import in the Vulkan picker patch.
 on:
   workflow_dispatch:
   push:
