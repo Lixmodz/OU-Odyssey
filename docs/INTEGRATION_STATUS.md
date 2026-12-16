@@ -6,18 +6,21 @@
 - Arquitectura de referencia: ComT-Deluxe adaptado a nx2ARM.
 - Title ID de Super Mario Odyssey: `0100000000010000`.
 
-## Integración de recopilación
-- La APK incluye el código Android original de nx2ARM bajo el mismo paquete.
-- La pantalla principal mantiene la interfaz propia de OU-Odyssey.
-- El botón **PREPARAR JUEGO** abre `com.nx.android.MainActivity` con `EXTRA_TAB=1`, que selecciona la pestaña BUILDS original.
-- Se eliminó del recorrido del botón la sustitución anterior que copiaba una carpeta, validaba un paquete portable y registraba ese paquete como si fuera la recopilación.
-- El motor original nx2ARM es el responsable del flujo BUILDS; OU-Odyssey no implementa un motor de recopilación alternativo.
+## Estado real del flujo
+- La APK de integración compila el código Android original de nx2ARM bajo el mismo paquete.
+- La pantalla principal conserva la interfaz propia de OU-Odyssey.
+- **PREPARAR JUEGO** abre `com.nx.android.MainActivity` con `EXTRA_TAB=1`, que lleva a la pestaña BUILDS.
+- Esa navegación no demuestra que el botón haya pasado la carpeta elegida, los recursos o una solicitud de preparación al motor.
+- La preparación automática desde el mismo botón, el seguimiento de estado/notificaciones y el retorno a OU-Odyssey aún no están conectados ni verificados.
+- No se usa un copiador de archivos ni un importador portable como sustituto del motor original.
 
-## Estado de verificación
-- **Código conectado:** confirmado por revisión de la llamada a la actividad original y su constante `EXTRA_TAB`.
-- **Compilación de esta modificación:** pendiente de CI.
-- **Recopilación real y arranque en dispositivo:** pendientes de prueba en el POCO F7 Ultra. No se declaran completados hasta probarlos.
+## Verificación
+- **Validación de integración:** correcta en el workflow de integración.
+- **Compilación Android sin runtime payload:** correcta; genera una APK de integración, no un paquete completo listo para preparar/ejecutar el juego.
+- **Preparación real y arranque en dispositivo:** no verificados.
+- El éxito de CI solo acredita compilación y validaciones estáticas; no acredita la recopilación desde el botón.
 
-## Perfil del juego
-- Perfil local: `profiles/0100000000010000`.
-- Title ID: `0100000000010000`.
+## Siguiente trabajo permitido
+- Mantener la UI propia y corregir la navegación/estado para que no anuncie funciones aún no conectadas.
+- Se puede trabajar en permisos, selección de carpetas, manejo de errores y notificaciones genéricas de tareas no relacionadas con descifrado o extracción de dumps protegidos.
+- No se implementará ni automatizará descifrado/extracción de contenido protegido.
