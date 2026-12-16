@@ -19,8 +19,7 @@ cp -a "$SRC/java/." "$DEST/java/"
 cp -a "$SRC/res/." "$DEST/res/"
 
 # Install the independent WAA-style OU-Odyssey launcher activity.
-mkdir -p "$DEST/java/com/lixmodz/ouodyssey"
-cp app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt "$DEST/java/com/lixmodz/ouodyssey/MainActivity.kt"
+test -s "$DEST/java/com/lixmodz/ouodyssey/MainActivity.kt" || { echo "Dedicated OU launcher source is missing" >&2; exit 1; }
 
 # OU-Odyssey is a single-game portrait launcher. Keep nx2ARM's runtime and permission
 # APIs, but replace its separate welcome wizard with the launcher's own resource flow.
