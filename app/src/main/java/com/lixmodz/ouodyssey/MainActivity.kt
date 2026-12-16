@@ -209,7 +209,7 @@ class MainActivity : ComponentActivity() {
         val path = importedPath.ifBlank { indexedPath }
         val validation = if (path.isBlank()) null else
             runCatching { PortablePack.validate(File(path)) }.getOrNull()
-        odysseyPackReady = validation?.ok == true &&
+        odysseyPackReady = validation != null && validation.ok &&
             validation.titleId.equals("0100000000010000", ignoreCase = true)
     }
 
