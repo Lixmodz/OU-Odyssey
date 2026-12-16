@@ -479,9 +479,9 @@ private fun OdysseyApp(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("RECURSOS", style = MaterialTheme.typography.labelMedium, color = RacingLime, fontWeight = FontWeight.Bold)
-                ResourceCard("Driver Vulkan", "Controlador gráfico Vulkan", driver != null, Icons.Rounded.Build) { driverPicker.launch(arrayOf("*/*")) }
-                ResourceCard("Prod.keys", "Archivo de claves local", keys != null, Icons.Rounded.Key) { keysPicker.launch(arrayOf("*/*")) }
-                ResourceCard("Firmware", "Paquete de firmware local", firmware != null, Icons.Rounded.UploadFile) { firmwarePicker.launch(arrayOf("*/*")) }
+                ResourceCard("Driver Vulkan", "ZIP de Turnip o biblioteca .so", driver != null, driver?.let { DocumentFile.fromSingleUri(context, Uri.parse(it))?.name }, Icons.Rounded.Build) { driverPicker.launch(arrayOf("*/*")) }
+                ResourceCard("Prod.keys", "Seleccionar archivo Prod.keys", keys != null, keys?.let { DocumentFile.fromSingleUri(context, Uri.parse(it))?.name }, Icons.Rounded.Key) { keysPicker.launch(arrayOf("*/*")) }
+                ResourceCard("Firmware", "Seleccionar paquete de firmware", firmware != null, firmware?.let { DocumentFile.fromSingleUri(context, Uri.parse(it))?.name }, Icons.Rounded.UploadFile) { firmwarePicker.launch(arrayOf("*/*")) }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -516,7 +516,7 @@ private fun OdysseyApp(
 }
 
 @Composable
-private fun ResourceCard(title: String, description: String, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun ResourceCard(title: String, description: String, selected: Boolean, selectedName: String?, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = RacingPanel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF26351B)) {
@@ -524,7 +524,7 @@ private fun ResourceCard(title: String, description: String, selected: Boolean, 
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, fontWeight = FontWeight.Bold)
-                Text(if (selected) "Seleccionado · acceso guardado" else description, style = MaterialTheme.typography.bodySmall, color = RacingMuted)
+                Text(if (selected) selectedName ?: "Archivo seleccionado · acceso guardado" else description, style = MaterialTheme.typography.bodySmall, color = RacingMuted, maxLines = 2)
             }
             OutlinedButton(onClick = onClick, shape = RoundedCornerShape(12.dp)) {
                 Text(if (selected) "Cambiar" else "Añadir")
