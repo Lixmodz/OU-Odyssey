@@ -148,7 +148,7 @@ def main() -> int:
     if source.count(CLOSE_ANCHOR) != 1:
         raise SystemExit(f"expected one main content closing anchor, found {source.count(CLOSE_ANCHOR)}")
     if source.count(TOPBAR) != 1: raise SystemExit("expected one upstream TopBar call")
-    updated = source.replace(TOPBAR, HEADER, 1)
+    updated = source.replace(TOPBAR, HEADER + "\n            " + TOPBAR, 1)
     updated = updated.replace(BOX_ANCHOR, HOME + BOX_ANCHOR, 1)
     updated = updated.replace(CLOSE_ANCHOR,
         '                }\n            }\n            }\n            if (port.running || buildsViewModel.gameInfo.reading) {', 1)
