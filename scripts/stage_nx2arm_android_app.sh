@@ -69,100 +69,10 @@ print("PASS: nx2ARM accepts a BUILDS-tab request on warm launches.")
 print("PASS: launchTab is observable so Compose switches tabs on warm launches.")
 PY
 
-# Let OU-Odyssey's PREPARAR JUEGO button open nx2ARM's own game-file picker,
-# using the same PickerRequest and BuildsViewModel.setTarget path as BUILDS.
-python3 - "$DEST/java/com/nx/android/MainActivity.kt" "$DEST/java/com/nx/android/app/AppRoot.kt" <<'PY'
-import pathlib, sys
-main_path, root_path = map(pathlib.Path, sys.argv[1:])
-main = main_path.read_text(encoding="utf-8")
-root = root_path.read_text(encoding="utf-8")
-
-old = '        const val EXTRA_TAB = "tab"   // the notification\'s tap lands on the builds page'
-new = old + '\n        const val EXTRA_PICK_GAME = "pickGame"'
-if old not in main:
-    raise SystemExit("Could not locate nx2ARM EXTRA_TAB declaration")
-main = main.replace(old, new, 1)
-
-old = "    var launchTab by mutableStateOf(0)"
-new = old + "\n    private var launchPickGame by mutableStateOf(false)"
-if old not in main:
-    raise SystemExit("Could not locate observable launchTab declaration")
-main = main.replace(old, new, 1)
-
-old = '        launchTab = intent?.getIntExtra(EXTRA_TAB, 0) ?: 0'
-new = old + '\n        launchPickGame = intent?.getBooleanExtra(EXTRA_PICK_GAME, false) ?: false'
-if old not in main:
-    raise SystemExit("Could not locate nx2ARM initial launchTab assignment")
-main = main.replace(old, new, 1)
-
-old = '            launchTab = intent.getIntExtra(EXTRA_TAB, launchTab)'
-new = old + '\n            if (intent.getBooleanExtra(EXTRA_PICK_GAME, false)) launchPickGame = true'
-if old not in main:
-    raise SystemExit("Could not locate nx2ARM warm-launch tab update")
-main = main.replace(old, new, 1)
-
-old = '                onExportBuildCore = { titleId, config -> exportBuildCore(titleId, config) })'
-new = '                onExportBuildCore = { titleId, config -> exportBuildCore(titleId, config) },\n                openGamePicker = launchPickGame, onGamePickerHandled = { launchPickGame = false })'
-if old not in main:
-    raise SystemExit("Could not locate AppRoot call for game-picker handoff")
-main = main.replace(old, new, 1)
-
-import re
-signature = re.search(r"fun\s+AppRoot\s*\([\s\S]*?\)\s*\{", root)
-if not signature:
-    raise SystemExit("Could not locate complete AppRoot function signature")
-header = signature.group(0)
-if "openGamePicker:" not in header:
-    patched_header = header.replace(
-        ") {",
-        "    openGamePicker: Boolean = false,\n    onGamePickerHandled: () -> Unit = {},\n) {",
-        1
-    )
-    if patched_header == header:
-        raise SystemExit("Could not insert picker parameters into AppRoot signature")
-    root = root[:signature.start()] + patched_header + root[signature.end():]
-elif "onGamePickerHandled:" not in header:
-    raise SystemExit("AppRoot has only one of the required picker parameters")
-if root.count("openGamePicker: Boolean = false") != 1:
-    raise SystemExit("AppRoot picker parameter count is not exactly one")
-if root.count("onGamePickerHandled: () -> Unit = {}") != 1:
-    raise SystemExit("AppRoot picker callback count is not exactly one")
-
-old = '    val buildsViewModel: BuildsViewModel = hiltViewModel()'
-new = old + '''
-    // Same native picker action as BUILDS > Choose a game file; no parallel import/copy path.
-    LaunchedEffect(openGamePicker) {
-        if (openGamePicker) {
-            tab = Tab.BUILDS.ordinal
-            onRequest(PickerRequest(
-                PickerMode.FILE, GAME_FILE_EXTENSIONS, File("/storage"),
-                locale.str(R.string.builds_choose_game_file),
-                onPicked = { file -> buildsViewModel.setTarget(file) }
-            ))
-            onGamePickerHandled()
-        }
-    }'''
-if old not in root:
-    raise SystemExit("Could not locate BuildsViewModel initialization in AppRoot")
-root = root.replace(old, new, 1)
-
-# Fail during staging rather than letting Kotlin report unresolved references later.
-signature = re.search(r"fun\s+AppRoot\s*\([\s\S]*?\)\s*\{", root)
-header = signature.group(0) if signature else ""
-if "openGamePicker: Boolean = false" not in header or "onGamePickerHandled: () -> Unit = {}" not in header:
-    raise SystemExit("Picker parameters are not inside the AppRoot signature")
-if "LaunchedEffect(openGamePicker)" not in root:
-    raise SystemExit("Picker effect was not inserted")
-if "openGamePicker = launchPickGame" not in main or "onGamePickerHandled = { launchPickGame = false }" not in main:
-    raise SystemExit("MainActivity does not pass both picker arguments")
-
-
-main_path.write_text(main, encoding="utf-8")
-root_path.write_text(root, encoding="utf-8")
-print("PASS: OU handoff opens nx2ARM's native game picker and existing BuildsViewModel target flow.")
-PY
-
-
+# Keep the pinned upstream AppRoot API unchanged. The launcher opens nx2ARM's
+# BUILDS tab; no synthetic AppRoot parameters or unsupported callback names.
+echo "PASS: nx2ARM AppRoot API left unchanged."
+ 
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
