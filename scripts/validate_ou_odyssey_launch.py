@@ -41,7 +41,7 @@ def main() -> int:
     require(ui, 'libraryState.importPack(prepared)', "portable pack is registered in nx2ARM library")
     require(ui, 'prepared_pack_path', "imported package path is persisted for launch readiness")
     require(ui, 'portable_pack_verified', "portable package validation state is persisted")
-    require(ui, 'LibraryFileScanner.portFromPack(File(path))', "JUGAR checks nx2ARM's indexed package")
+    require(ui, 'PortablePack.validate(File(path))', "JUGAR checks the complete portable pack structure")
     require(ui, 'if (canPlay)', "JUGAR is hidden until a valid package exists")
     require(ui, 'Text("   JUGAR"', "dedicated JUGAR button exists")
     require(ui, '.setAction(GameShortcuts.ACTION)', "JUGAR uses nx2ARM's official launch route")
