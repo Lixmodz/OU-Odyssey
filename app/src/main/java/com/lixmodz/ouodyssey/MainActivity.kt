@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     it.isFile && it.extension.lowercase() in supported
                 } ?: error("No se encontró el archivo de juego después de verificar la copia.")
                 status("Etapa 2/4 · Instalando el Driver Vulkan en nx2ARM…")
-                val installedDriverFile = File(appFiles, "selected-driver").apply { delete() }
+                val installedDriverFile = File(appFiles, "selected-driver-" + driverName.substringAfterLast('.')).apply { delete() }
                 withContext(Dispatchers.IO) { copyDocument(this@MainActivity, driverUri, installedDriverFile) }
                 val installedDriver = driverRepository.install(installedDriverFile).getOrElse {
                     throw IllegalArgumentException("nx2ARM no pudo instalar el driver: ${it.message}")
