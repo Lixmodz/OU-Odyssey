@@ -11,6 +11,7 @@ import com.nx.android.appstate.LibraryState
 import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
 import com.nx.android.data.library.LibraryFileScanner
+import com.nx.android.domain.PortablePack
 import com.nx.android.domain.drivers.DriverRepository
 import com.nx.android.domain.environment.EnvironmentSetup
 import com.nx.android.domain.porting.PortPhase
@@ -206,9 +207,10 @@ class MainActivity : ComponentActivity() {
             nxPrefs.json(PrefsStore.LIB_PACKS).optString("0100000000010000")
         }.getOrDefault("")
         val path = importedPath.ifBlank { indexedPath }
-        val ported = if (path.isBlank()) null else
-            runCatching { LibraryFileScanner.portFromPack(File(path)) }.getOrNull()
-        odysseyPackReady = ported?.titleId?.equals("0100000000010000", ignoreCase = true) == true
+        val validation = if (path.isBlank()) null else
+            runCatching { PortablePack.validate(File(path)) }.getOrNull()
+        odysseyPackReady = validation?.ok == true &&
+            validation.titleId.equals("0100000000010000", ignoreCase = true)
     }
 
     private fun launchOdyssey() {
