@@ -153,9 +153,13 @@ def main() -> int:
     updated = updated.replace(CLOSE_ANCHOR,
         '                }\n            }\n            }\n            if (port.running || buildsViewModel.gameInfo.reading) {', 1)
     checks = ["actions.onSetKeys(f.path)", "actions.onImportFirmware(f)", "onDrivers",
-              "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal"]
+              "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal",
+              "onSelect = { tab = it.ordinal }", "onRefresh = { lib.rescan() }",
+              "onSettings = { settingsOpen = true }", "onFaq = { faqOpen = true }"]
     missing = [x for x in checks if x not in updated]
     if missing: raise SystemExit(f"home wiring validation failed: {missing}")
+    if updated.count(TOPBAR) != 1 or updated.index(HEADER) > updated.index(TOPBAR):
+        raise SystemExit("navigation validation failed: expected one original TopBar below OU-Odyssey header")
     path.write_text(updated, encoding="utf-8")
     print("PASS: dedicated WAA-style portrait home wired to nx2ARM callbacks")
     return 0
