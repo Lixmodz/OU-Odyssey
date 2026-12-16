@@ -44,7 +44,7 @@ def main() -> int:
     require(stage, 'PickerMode.FILE, GAME_FILE_EXTENSIONS, File("/storage")', "handoff uses nx2ARM native game-file filter")
     require(stage, "buildsViewModel.setTarget(file)", "selected file enters the original BuildsViewModel flow")
     require(ui, 'Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP', "existing nx2ARM task is reused")
-    require(ui, 'Abriendo la pantalla BUILDS original de nx2ARM', "UI reports the real navigation action")
+    require(ui, 'Abriendo el selector original de nx2ARM para iniciar la recopilación.', "UI reports the real navigation action")
     require(stage, 'var launchTab by mutableStateOf(0)', "warm-launch tab change triggers Compose recomposition")
     require(stage, 'if (intent.hasExtra(EXTRA_TAB))', "nx2ARM accepts tab-only warm-launch intents")
     require(stage, 'launchTab = intent.getIntExtra(EXTRA_TAB, launchTab)', "warm launch updates the selected tab")
