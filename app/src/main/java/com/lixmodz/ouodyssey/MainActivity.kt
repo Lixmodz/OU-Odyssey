@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
                             .putExtra(Nx2MainActivity.EXTRA_TAB, 1)
                             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                        report("Abriendo el selector original de nx2ARM para iniciar la recopilación.", true)
+                        report("Abriendo la sección BUILDS de nx2ARM.", true)
                     }
                 )
             }
