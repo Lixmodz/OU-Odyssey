@@ -17,9 +17,9 @@ def main() -> int:
     require(ui, 'ActivityResultContracts.OpenDocumentTree()', "Folder Game opens a directory picker")
     require(ui, 'LaunchedEffect(folder)', "selecting a folder starts automatic analysis")
     require(ui, 'inspectFolder(context, Uri.parse(folder!!))', "analysis scans the selected folder directly")
-    require(ui, 'ResourceCard' if False else 'driverPicker.launch(', "Vulkan driver opens a file picker")
+    require(ui, 'driverPicker.launch(', "Vulkan driver opens a file picker")
     require(ui, 'putString("driver_uri", driver)', "selected driver reference is saved")
-    require(ui, 'ODYSSEY_TITLE_ID' if False else 'Super Mario Odyssey', "launcher is dedicated to Super Mario Odyssey")
+    require(ui, 'Super Mario Odyssey', "launcher is dedicated to Super Mario Odyssey")
     require(ui, 'enabled = false', "preparation is not falsely presented as operational")
     for blocked in ('PortService.start(', 'Prod.keys', 'firmwareRepository.unpack(', 'deleteCopiedSourceFiles'):
         if blocked in ui:
