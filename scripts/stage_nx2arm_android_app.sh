@@ -67,6 +67,8 @@ s = s.replace(old_tab, new_tab, 1)
 p.write_text(s, encoding="utf-8")
 print("PASS: nx2ARM accepts a BUILDS-tab request on warm launches.")
 print("PASS: launchTab is observable so Compose switches tabs on warm launches.")
+PY
+
 # Let OU-Odyssey's PREPARAR JUEGO button open nx2ARM's own game-file picker,
 # using the same PickerRequest and BuildsViewModel.setTarget path as BUILDS.
 python3 - "$DEST/java/com/nx/android/MainActivity.kt" "$DEST/java/com/nx/android/app/AppRoot.kt" <<'PY'
