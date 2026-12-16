@@ -32,8 +32,10 @@ Esto confirma que se construyó el APK y se empaquetó el runtime. No demuestra 
 
 - El acceso `RECOPILAR JUEGO` abre la pantalla BUILDS real de nx2ARM.
 - En la revisión fijada, `BuildsViewModel.setTarget(file)` recibe un único archivo. Por tanto, no está implementado ni verificado un selector de carpeta que descubra y asocie automáticamente base, actualización y DLC.
-- La biblioteca importa un paquete portable ya preparado, validando su manifiesto `nx2a-data.json`, Title ID y estructura `RomFS/`. Eso es distinto de seleccionar directamente un NSP/XCI.
-- El botón `JUGAR` está conectado al callback real `actions.onRunByTitleId`; solo se muestra para una entrada de biblioteca con paquete registrado y Title ID. Falta probar ese recorrido en el POCO F7 Ultra.
+- OU-Odyssey ahora copia y verifica la carpeta seleccionada, valida `nx2a-data.json`, exige el Title ID `0100000000010000` y la estructura `RomFS/` mediante las rutinas de nx2ARM; después registra el paquete con `LibraryState.importPack`.
+- La selección de recursos (driver/keys/firmware) ya no bloquea la importación de un paquete portable, porque no son necesarios para importar un paquete que ya fue generado.
+- Una carpeta de archivos fuente NSP/XCI no se considera un paquete portable ni se anuncia como recopilada. El flujo de recopilación de contenido fuente no se ha implementado en esta revisión.
+- El botón `JUGAR` solo se habilita cuando `PortablePack.validate` confirma la carpeta registrada, el manifiesto y `RomFS/`; el lanzamiento sigue pasando por el callback oficial de nx2ARM `GameShortcuts.ACTION` / `EXTRA_TITLE_ID`. Falta probar ese recorrido en el POCO F7 Ultra.
 - El progreso visible usa el estado real `PortState`; no es una simulación.
 
 ## Criterio para dar la etapa por terminada
