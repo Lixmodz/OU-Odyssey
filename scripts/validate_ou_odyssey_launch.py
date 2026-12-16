@@ -19,11 +19,14 @@ def main() -> int:
     app = APP.read_text(encoding="utf-8")
     activity = ACTIVITY.read_text(encoding="utf-8")
 
-    require(app, 'Text("RECOPILAR JUEGO")', "launcher exposes the real BUILDS entry")
+    require(app, 'Text("OU-ODYSSEY")', "launcher uses the dedicated OU-Odyssey brand header")
+    require(app, 'Text("FOLDER GAME"', "launcher exposes the folder-first game flow")
     require(app, 'actions.onRunByTitleId(titleId)', "PLAY delegates to nx2ARM action")
     require(app, 'enabled = chosen?.pack != null && titleId.isNotBlank() && !port.running',
             "PLAY requires a registered pack, title ID, and idle runtime")
     require(activity, 'onRunByTitleId = { titleId ->', "MainActivity handles title-ID launch")
+    require(activity, 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT', "launcher is locked to portrait")
+    require(activity, 'prefs.put(PrefsStore.OB_COMPLETED, true)', "nx2ARM welcome wizard is bypassed in favor of launcher UI")
     require(activity, 'library.games.firstOrNull { it.titleId.equals(titleId, ignoreCase = true) }?.pack',
             "launch resolves the registered game pack by title ID")
     require(activity, 'else runGate(ported.pack, ported.name)', "launch enters the shared run gate")
