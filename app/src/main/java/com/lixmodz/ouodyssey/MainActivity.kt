@@ -11,7 +11,6 @@ import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
 import com.nx.android.data.library.LibraryFileScanner
 import com.nx.android.domain.drivers.DriverRepository
-import com.nx.android.domain.ALIAS_AUTO
 import com.nx.android.domain.environment.EnvironmentSetup
 import com.nx.android.domain.porting.PortPhase
 import dagger.hilt.android.AndroidEntryPoint
@@ -114,7 +113,6 @@ class MainActivity : ComponentActivity() {
                     portState = portState,
                     canPlay = odysseyPackReady,
                     onPlay = { launchOdyssey() },
-                    onRefreshPack = { refreshOdysseyPackState() },
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onPrepare = { gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(gameFolder, keysUri, resolutionMode, report) }
                 )
@@ -135,8 +133,11 @@ class MainActivity : ComponentActivity() {
             }
             try {
                 check(!preparationRunning) { "Ya hay una preparación en curso." }
-                check(!portState.running) { "nx2ARM ya está preparando otro juego." }
                 preparationRunning = true
+                val keyName = DocumentFile.fromSingleUri(this@MainActivity, Uri.parse(keysUri))?.name.orEmpty()
+                require(keyName.equals("prod.keys", ignoreCase = true)) {
+                    "El archivo seleccionado no se llama Prod.keys."
+                }
                 val prefs = getSharedPreferences("ou_odyssey", MODE_PRIVATE)
                 val driverUri = Uri.parse(prefs.getString("driver_uri", null)
                     ?: error("Selecciona un Driver Vulkan."))
@@ -144,87 +145,61 @@ class MainActivity : ComponentActivity() {
                 require(driverName.endsWith(".zip", true) || driverName.endsWith(".so", true)) {
                     "El driver debe ser un ZIP o una biblioteca .so."
                 }
-                status("Etapa 1/4 · Copiando y verificando Folder Game…")
+                val firmwareUri = Uri.parse(prefs.getString("firmware_uri", null)
+                    ?: error("Selecciona el Firmware."))
+                val firmwareName = DocumentFile.fromSingleUri(this@MainActivity, firmwareUri)?.name.orEmpty()
+                require(firmwareName.endsWith(".zip", true)) {
+                    "El firmware seleccionado debe ser un archivo ZIP."
+                }
+
+                status("Etapa 1/3 · Abriendo Folder Game…")
                 val source = Uri.parse(gameFolderUri)
                 val root = DocumentFile.fromTreeUri(this@MainActivity, source)
                     ?: error("No se pudo abrir Folder Game. Vuelve a seleccionarla.")
                 require(root.isDirectory) { "Folder Game no es una carpeta." }
-                val appFiles = File(filesDir, "ou-odyssey").apply {
+                val appFiles = File(getExternalFilesDir(null) ?: filesDir, "ou-odyssey").apply {
                     if (!exists() && !mkdirs()) error("No se pudo crear el almacenamiento privado.")
                 }
                 val staging = File(appFiles, "game-source.tmp")
                 val prepared = File(appFiles, "game-source")
+                status("Etapa 2/3 · Copiando archivos al almacenamiento privado…")
                 withContext(Dispatchers.IO) {
                     staging.deleteRecursively()
                     copyDocumentTree(this@MainActivity, source, staging) { count ->
-                        status("Copiando archivos del juego: $count")
+                        status("Copiando archivos de Folder Game: $count")
                     }
                     verifyDocumentTreeCopy(this@MainActivity, source, staging)
-                    val supported = setOf("nsp", "xci", "nsz", "xcz")
-                    val gameFiles = staging.walkTopDown().filter {
-                        it.isFile && it.extension.lowercase() in supported
-                    }.toList()
-                    require(gameFiles.size == 1) {
-                        if (gameFiles.isEmpty())
-                            "Folder Game debe contener un único archivo de juego compatible (.nsp, .xci, .nsz o .xcz)."
-                        else
-                            "Se encontraron ${gameFiles.size} archivos de juego. Deja solamente el juego base que quieres preparar."
+                    require(staging.listFiles()?.isNotEmpty() == true) {
+                        "Folder Game no contiene archivos."
                     }
                     prepared.deleteRecursively()
                     check(staging.renameTo(prepared)) {
-                        "No se pudo finalizar la copia privada del juego."
+                        "No se pudo finalizar la copia privada."
                     }
                 }
-                val supported = setOf("nsp", "xci", "nsz", "xcz")
-                val gameFile = prepared.walkTopDown().firstOrNull {
-                    it.isFile && it.extension.lowercase() in supported
-                } ?: error("No se encontró el archivo de juego después de verificar la copia.")
-                status("Etapa 2/4 · Instalando el Driver Vulkan en nx2ARM…")
-                val installedDriverFile = File(appFiles, "selected-driver-" + driverName.substringAfterLast('.')).apply { delete() }
-                withContext(Dispatchers.IO) { copyDocument(this@MainActivity, driverUri, installedDriverFile) }
-                val installedDriver = driverRepository.install(installedDriverFile).getOrElse {
-                    throw IllegalArgumentException("nx2ARM no pudo instalar el driver: ${it.message}")
+                status("Etapa 3/3 · Verificando integridad y guardando la preparación…")
+                val summary = withContext(Dispatchers.IO) {
+                    inspectGameFolder(this@MainActivity, source)
                 }
-                status("Etapa 3/4 · Registrando Prod.keys y firmware…")
-                val keyName = DocumentFile.fromSingleUri(this@MainActivity, Uri.parse(keysUri))?.name.orEmpty()
-                require(keyName.equals("prod.keys", ignoreCase = true)) {
-                    "El archivo seleccionado no se llama Prod.keys."
-                }
-                val keysFile = File(filesDir, "prod.keys")
-                withContext(Dispatchers.IO) { copyDocument(this@MainActivity, Uri.parse(keysUri), keysFile) }
-                nxPrefs.writeKeys(keysFile.absolutePath)
-                val firmwareUriValue = prefs.getString("firmware_uri", null)
-                if (!firmwareUriValue.isNullOrBlank()) {
-                    val firmwareUri = Uri.parse(firmwareUriValue)
-                    val firmwareName = DocumentFile.fromSingleUri(this@MainActivity, firmwareUri)?.name.orEmpty()
-                    require(firmwareName.endsWith(".zip", true)) { "El firmware seleccionado debe ser un archivo ZIP." }
-                    val firmwareZip = File(appFiles, "firmware-import.zip")
-                    withContext(Dispatchers.IO) {
-                        copyDocument(this@MainActivity, firmwareUri, firmwareZip)
-                        firmwareRepository.unpack(firmwareZip)
-                    }
-                }
-                status("Etapa 4/4 · Iniciando la recopilación real de nx2ARM…")
-                PortService.start(
-                    this@MainActivity, gameFile.absolutePath, nxPrefs.keys,
-                    false, false, true, ALIAS_AUTO,
-                    firmware = firmwareRepository.folder.orEmpty(),
-                )
                 prefs.edit()
                     .putString("prepared_source_path", prepared.canonicalPath)
-                    .putString("prepared_game_file", gameFile.canonicalPath)
                     .putString("prepared_resolution", resolutionMode)
-                    .putString("installed_driver_id", installedDriver.id)
                     .putBoolean("source_copy_verified", true)
                     .apply()
-                status("nx2ARM comenzó la recopilación de Super Mario Odyssey. El progreso continúa en segundo plano y se muestra en la notificación.", true)
+                status(
+                    "Archivos copiados y verificados correctamente. $summary. " +
+                        "Los originales se conservaron. Esto prepara la copia local, " +
+                        "pero todavía no genera un paquete ejecutable ni inicia el juego.",
+                    true
+                )
             } catch (error: Exception) {
-                status("No se pudo iniciar la recopilación: ${error.message ?: error.javaClass.simpleName}", true)
+                status("No se pudo preparar la copia: ${error.message ?: error.javaClass.simpleName}", true)
             } finally {
                 preparationRunning = false
             }
         }
     }
+
     @Volatile private var preparationRunning: Boolean = false
 
     private fun refreshOdysseyPackState() {
@@ -263,7 +238,6 @@ private fun OdysseyApp(
     portState: PortState,
     canPlay: Boolean,
     onPlay: () -> Unit,
-    onRefreshPack: () -> Unit,
     onSave: (String, String) -> Unit,
     onPrepare: (String, String, String, (String, Boolean) -> Unit) -> Unit
 ) {
@@ -277,9 +251,6 @@ private fun OdysseyApp(
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(portState.phase) {
-        if (portState.phase == PortPhase.DONE) onRefreshPack()
-    }
     LaunchedEffect(portState.startedAt, portState.running) {
         while (portState.running) {
             clockNow = System.currentTimeMillis()
@@ -394,7 +365,7 @@ private fun OdysseyApp(
                         onClick = {
                             val gameFolder = folder
                             val keyFile = keys
-                            if (gameFolder != null && keyFile != null && driver != null && !preparing) {
+                            if (gameFolder != null && keyFile != null && driver != null && firmware != null && !preparing) {
                                 preparing = true
                                 onPrepare(gameFolder, keyFile, resolutionMode) { message, done ->
                                     notice = message
@@ -402,12 +373,12 @@ private fun OdysseyApp(
                                 }
                             }
                         },
-                        enabled = folder != null && keys != null && driver != null && !preparing && !portState.running,
+                        enabled = folder != null && keys != null && driver != null && firmware != null && !preparing,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing || portState.running) "PREPARANDO JUEGO…" else "PREPARAR JUEGO", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO ARCHIVOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
                     }
                     if (canPlay) {
                         Button(
@@ -424,7 +395,7 @@ private fun OdysseyApp(
                         }
                     } else {
                         Text(
-                            "JUGAR aparecerá cuando nx2ARM termine la recopilación y registre un paquete válido.",
+                            "JUGAR aparecerá cuando nx2ARM detecte un paquete de Odyssey válido.",
                             color = RacingMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
