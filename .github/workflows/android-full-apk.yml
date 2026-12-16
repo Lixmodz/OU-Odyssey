@@ -11,6 +11,7 @@ on:
       - 'scripts/apply_ou_odyssey_quick_launcher.py'
       - 'scripts/validate_ou_odyssey_profile.py'
       - 'scripts/validate_ou_odyssey_manifest.py'
+      - 'scripts/validate_ou_odyssey_launch.py'
       - 'profiles/0100000000010000/**'
 
 permissions:
@@ -83,6 +84,9 @@ jobs:
 
       - name: Validate staged Android launcher manifest
         run: python scripts/validate_ou_odyssey_manifest.py
+
+      - name: Validate real nx2ARM launch callback chain
+        run: python scripts/validate_ou_odyssey_launch.py
 
       - name: Install Python build requirements
         run: |
