@@ -25,13 +25,13 @@ import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 colors = {
-    "Background": "0xFF090D18",
-    "Surface": "0xFF151D30",
-    "Cream": "0xFFEAF2FF",
-    "Brand": "0xFF7C6CFF",
+    "Background": "0xFF090D12",
+    "Surface": "0xFF151D26",
+    "Cream": "0xFFF3F6F8",
+    "Brand": "0xFFB8F34A",
     "Ready": "0xFF42D6A4",
     "Building": "0xFFFFC857",
-    "Unbuilt": "0xFF8994AA",
+    "Unbuilt": "0xFF9AA7B5",
     "Danger": "0xFFFF6B83",
 }
 for name, value in colors.items():
