@@ -9,6 +9,8 @@ MARKER = "// OU-ODYSSEY QUICK LAUNCH CONTROLS"
 ANCHOR = "            Box(Modifier.weight(1f)) {"
 INSERT = """            // OU-ODYSSEY QUICK LAUNCH CONTROLS
             // Keep nx2ARM's real library, environment, driver and game-run callbacks.
+            var scannedSources by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
+            var showScannedSources by remember { mutableStateOf(false) }
             if (Tab.entries[tab] == Tab.LIBRARY) {
                 val selectedEntry = lib.visible().getOrNull(lib.heroIndex)
                 val selectedTitleId = selectedEntry?.titleId.orEmpty()
@@ -21,7 +23,21 @@ INSERT = """            // OU-ODYSSEY QUICK LAUNCH CONTROLS
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextButton(onClick = { importPackHelp = true }) {
+                        TextButton(onClick = {
+                            onRequest(PickerRequest(
+                                PickerMode.DIR, emptySet(), java.io.File("/storage"),
+                                "Selecciona la carpeta con los archivos del juego",
+                                onPicked = { folder ->
+                                    val found = folder.walkTopDown().maxDepth(2)
+                                        .filter { it.isFile && GAME_FILE_EXTENSIONS.any { ext ->
+                                            it.name.endsWith(".$ext", ignoreCase = true)
+                                        } }
+                                        .take(100).toList()
+                                    scannedSources = found
+                                    showScannedSources = true
+                                },
+                            ))
+                        }) {
                             Text("CARPETA")
                         }
                         TextButton(onClick = {
@@ -82,6 +98,37 @@ INSERT = """            // OU-ODYSSEY QUICK LAUNCH CONTROLS
                 }
             }
             // END OU-ODYSSEY QUICK LAUNCH CONTROLS
+
+            if (showScannedSources) {
+                AlertDialog(
+                    onDismissRequest = { showScannedSources = false },
+                    title = { Text("Archivos compatibles encontrados") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (scannedSources.isEmpty()) {
+                                Text("No se encontraron archivos compatibles en esa carpeta.")
+                            } else {
+                                Text("Selecciona el archivo principal para enviarlo al motor nx2ARM:")
+                                scannedSources.take(20).forEach { source ->
+                                    TextButton(onClick = {
+                                        buildsViewModel.setTarget(source)
+                                        showScannedSources = false
+                                        tab = Tab.BUILDS.ordinal
+                                    }) {
+                                        Text(source.name, maxLines = 1)
+                                    }
+                                }
+                                if (scannedSources.size > 20) {
+                                    Text("Se muestran 20 de ${scannedSources.size} archivos.")
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showScannedSources = false }) { Text("Cerrar") }
+                    },
+                )
+            }
 
 """
 def main() -> int:
