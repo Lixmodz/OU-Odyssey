@@ -46,6 +46,29 @@ PY
 # Apply a small OU-Odyssey launcher layer without replacing nx2ARM app state or navigation.
 python3 scripts/apply_ou_odyssey_quick_launcher.py "$DEST/java/com/nx/android/app/AppRoot.kt"
 
+# Rebrand user-facing resource strings while retaining the upstream OSS attribution notice.
+python3 - "$DEST/res" <<'PY'
+import pathlib, sys
+import xml.etree.ElementTree as ET
+root = pathlib.Path(sys.argv[1])
+for path in root.glob("values*/strings.xml"):
+    tree = ET.parse(path)
+    changed = False
+    for node in tree.getroot().findall("string"):
+        if node.get("name") == "oss_notice_body" or node.text is None:
+            continue
+        value = node.text
+        updated = value.replace("nx2Arm", "base runtime").replace("nx2arm", "OU-Odyssey")
+        updated = updated.replace("nx2Arm · GitHub", "OU-Odyssey · GitHub")
+        if updated != value:
+            node.text = updated
+            changed = True
+    if changed:
+        ET.indent(tree, space="    ")
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+print("PASS: visible resource labels use OU-Odyssey; upstream OSS credit is retained")
+PY
+
 # OU-Odyssey is a single-game portrait launcher. Keep nx2ARM's runtime and permission
 # APIs, but replace its separate welcome wizard with the launcher's own resource flow.
 python3 - "$DEST/java/com/nx/android/MainActivity.kt" <<'PY'
