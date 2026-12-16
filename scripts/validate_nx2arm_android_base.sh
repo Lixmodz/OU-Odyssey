@@ -1,3 +1,4 @@
+# Build trigger: revalidate integration after aligning Kotlin Compose plugin to 2.4.21.
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
