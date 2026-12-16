@@ -117,7 +117,11 @@ class MainActivity : ComponentActivity() {
                     canPlay = odysseyPackReady,
                     onPlay = { launchOdyssey() },
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
-                    onPrepare = { gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(gameFolder, keysUri, resolutionMode, report) }
+                    onPrepare = { _, _, _, report ->
+                        startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
+                            .putExtra(Nx2MainActivity.EXTRA_TAB, 1))
+                        report("Abriendo la pantalla BUILDS original de nx2ARM para recopilar el juego.", true)
+                    }
                 )
             }
         }
@@ -249,7 +253,7 @@ private fun OdysseyApp(
     var keys by remember { mutableStateOf(savedKeys) }
     var firmware by remember { mutableStateOf(savedFirmware) }
     var resolutionMode by remember { mutableStateOf(savedResolution) }
-    var notice by remember { mutableStateOf("Selecciona un paquete portable ya exportado por nx2ARM.") }
+    var notice by remember { mutableStateOf("Selecciona la carpeta del juego y pulsa PREPARAR JUEGO para abrir la recopilación original de nx2ARM.") }
     var preparing by remember { mutableStateOf(false) }
     var folderSummary by remember { mutableStateOf("Aún no se ha analizado ninguna carpeta.") }
     var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -276,7 +280,7 @@ private fun OdysseyApp(
             context.getSharedPreferences("ou_odyssey", android.content.Context.MODE_PRIVATE).edit()
                 .remove("prepared_pack_path").apply()
             onSave("game_folder", uri.toString())
-            notice = "Carpeta guardada. Análisis del paquete portable iniciado."
+            notice = "Carpeta guardada. Carpeta del juego seleccionada."
         }
     }
     val driverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -380,7 +384,7 @@ private fun OdysseyApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "IMPORTANDO PAQUETE…" else "IMPORTAR PAQUETE NX2ARM", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "ABRIENDO NX2ARM…" else "PREPARAR JUEGO", fontWeight = FontWeight.Bold)
                     }
                     if (canPlay) {
                         Button(
