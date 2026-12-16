@@ -34,14 +34,18 @@ def main() -> int:
     require(ui, 'onSave("driver_uri", uri.toString())', "selected driver URI is saved")
     require(ui, 'onSave("keys_uri", uri.toString())', "selected keys URI is saved")
     require(ui, 'onSave("firmware_uri", uri.toString())', "selected firmware URI is saved")
-    require(ui, 'enabled = false', "game start is not falsely presented as operational")
+    require(ui, 'else "PREPARAR ARCHIVOS"', "preparation button has an accurate action label")
+    require(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "button copies selected game folder into private app storage")
+    require(ui, 'verifyDocumentTreeCopy(this@MainActivity, source, staging)', "copied game folder is integrity-verified")
+    require(ui, '.putBoolean("source_copy_verified", true)', "verified preparation state is persisted")
 
     forbid(ui, 'PortService.start(', "game-data processing / launch callback")
     forbid(ui, 'firmwareRepository.unpack(', "firmware unpacking")
     forbid(ui, 'nxPrefs.writeKeys(', "key installation into the runtime")
     forbid(ui, 'copyDocument(this@MainActivity, Uri.parse(keysUri)', "protected key-file ingestion")
 
-    print("PASS: safe launcher UI and folder analysis are connected.")
+    require(ui, 'Los originales se conservaron.', "source files are explicitly preserved")
+    print("PASS: safe local file preparation is connected; executable game packaging remains separate.")
     print("NOTE: source-level validation is not a device test or a gameplay compatibility claim.")
     return 0
 
