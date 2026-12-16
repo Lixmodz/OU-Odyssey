@@ -120,8 +120,9 @@ class MainActivity : ComponentActivity() {
                     onPrepare = { _, _, _, report ->
                         startActivity(Intent(this@MainActivity, Nx2MainActivity::class.java)
                             .putExtra(Nx2MainActivity.EXTRA_TAB, 1)
+                            .putExtra(Nx2MainActivity.EXTRA_PICK_GAME, true)
                             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                        report("Abriendo la pantalla BUILDS original de nx2ARM para recopilar el juego.", true)
+                        report("Abriendo el selector original de nx2ARM para iniciar la recopilación.", true)
                     }
                 )
             }
