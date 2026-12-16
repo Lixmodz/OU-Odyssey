@@ -1,4 +1,5 @@
 name: OU-Odyssey nx2ARM Android integration
+# Build the UI integration APK without bundling the game-processing payload.
 on:
   push:
     paths:
