@@ -12,11 +12,7 @@ def replace_once(old: str, new: str, label: str) -> None:
         raise SystemExit(f"Missing patch anchor: {label}")
     source = source.replace(old, new, 1)
 
-replace_once(
-    "import com.nx.android.domain.environment.EnvironmentSetup\n",
-    "import com.nx.android.domain.environment.EnvironmentSetup\nimport com.nx.android.domain.drivers.DriverRepository\n",
-    "DriverRepository import",
-)
+# MainActivity already imports DriverRepository; do not add a duplicate import.
 replace_once(
     "import androidx.compose.runtime.*\n",
     "import androidx.compose.runtime.*\nimport androidx.compose.runtime.rememberCoroutineScope\n",
