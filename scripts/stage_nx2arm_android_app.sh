@@ -76,12 +76,12 @@ import pathlib, sys
 path = pathlib.Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 source, n1 = __import__("re").subn(
-    r'            // 开源声明：引导走完的那一刻弹一次，老用户（早已完成引导）升级后第一次启动也弹；记在 prefs 里，只此一次\n            LaunchedEffect\(onboardingUiState\\.active\) \\{.*?\n            \\}\n',
+    r'            // 开源声明：引导走完的那一刻弹一次，老用户（早已完成引导）升级后第一次启动也弹；记在 prefs 里，只此一次\n            LaunchedEffect\(onboardingUiState\.active\) \{.*?\n            \}\n',
     '', source, count=1, flags=__import__("re").S)
 if n1 != 1:
     raise SystemExit("Could not safely remove forced startup OSS/GitHub dialog trigger")
 source, n2 = __import__("re").subn(
-    r'                // 开源声明：盖在最后面，玩家先看到它\n                if \(ossNotice\) \\{.*?\n                \\}\n',
+    r'                // 开源声明：盖在最后面，玩家先看到它\n                if \(ossNotice\) \{.*?\n                \}\n',
     '', source, count=1, flags=__import__("re").S)
 if n2 != 1:
     raise SystemExit("Could not safely remove forced startup OSS/GitHub dialog")
