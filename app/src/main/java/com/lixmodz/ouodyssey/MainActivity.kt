@@ -348,7 +348,7 @@ private fun OdysseyApp(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
-                        Text(if (preparing) "VERIFICANDO RECURSOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
+                        Text(if (preparing) "PREPARANDO ARCHIVOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
