@@ -107,11 +107,13 @@ if old not in main:
     raise SystemExit("Could not locate AppRoot call for game-picker handoff")
 main = main.replace(old, new, 1)
 
-old = '    onExportBuildCore: ((String, String) -> Unit)? = null,\n) {'
-new = '    onExportBuildCore: ((String, String) -> Unit)? = null,\n    openGamePicker: Boolean = false,\n    onGamePickerHandled: () -> Unit = {},\n) {'
-if old not in root:
-    raise SystemExit("Could not locate AppRoot optional parameter tail")
-root = root.replace(old, new, 1)
+app_root = root.index("fun AppRoot(")
+param = "    onExportBuildCore: ((String, String) -> Unit)? = null,"
+param_at = root.find(param, app_root)
+if param_at < 0:
+    raise SystemExit("Could not locate AppRoot onExportBuildCore parameter")
+param_end = param_at + len(param)
+root = root[:param_end] + "\\n    openGamePicker: Boolean = false,\\n    onGamePickerHandled: () -> Unit = {}," + root[param_end:]
 
 old = '    val buildsViewModel: BuildsViewModel = hiltViewModel()'
 new = old + '''
