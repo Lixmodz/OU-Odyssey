@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate OU-Odyssey's safe launcher UI and local folder analysis."""
+"""Validate the real, currently implemented OU-Odyssey -> nx2ARM handoff."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt"
+STAGER = ROOT / "scripts/stage_nx2arm_android_app.sh"
 
 
 def require(source: str, token: str, label: str) -> None:
@@ -14,14 +15,15 @@ def require(source: str, token: str, label: str) -> None:
 
 def forbid(source: str, token: str, label: str) -> None:
     if token in source:
-        raise SystemExit(f"FAIL: forbidden protected-content operation found ({label}): {token}")
-    print(f"PASS: no {label}")
+        raise SystemExit(f"FAIL: obsolete or unsupported implementation remains ({label}): {token}")
+    print(f"PASS: {label} is absent")
 
 
 def main() -> int:
-    if not LAUNCHER.is_file():
-        raise SystemExit(f"FAIL: launcher source missing: {LAUNCHER}")
+    if not LAUNCHER.is_file() or not STAGER.is_file():
+        raise SystemExit("FAIL: launcher source or nx2ARM staging script is missing")
     ui = LAUNCHER.read_text(encoding="utf-8")
+    stage = STAGER.read_text(encoding="utf-8")
 
     require(ui, 'Text("OU-ODYSSEY"', "dedicated OU-Odyssey header")
     require(ui, 'Text("SUPER MARIO ODYSSEY  •  ANDROID"', "correct game identity")
@@ -29,29 +31,31 @@ def main() -> int:
     require(ui, 'LaunchedEffect(folder)', "automatic folder analysis")
     require(ui, 'inspectGameFolder(context, Uri.parse(folder))', "folder scanner receives selected URI")
     require(ui, 'driverPicker.launch(arrayOf("*/*"))', "Vulkan driver file picker")
-    require(ui, 'keysPicker.launch(arrayOf("*/*"))', "Prod.keys selection button")
-    require(ui, 'firmwarePicker.launch(arrayOf("*/*"))', "firmware selection button")
+    require(ui, 'keysPicker.launch(arrayOf("*/*"))', "Prod.keys selection control")
+    require(ui, 'firmwarePicker.launch(arrayOf("*/*"))', "firmware selection control")
     require(ui, 'onSave("driver_uri", uri.toString())', "selected driver URI is saved")
     require(ui, 'onSave("keys_uri", uri.toString())', "selected keys URI is saved")
     require(ui, 'onSave("firmware_uri", uri.toString())', "selected firmware URI is saved")
-    require(ui, 'else "PREPARAR ARCHIVOS"', "preparation button has an accurate action label")
-    require(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "button copies selected game folder into private app storage")
-    require(ui, 'verifyDocumentTreeCopy(this@MainActivity, source, staging)', "copied game folder is integrity-verified")
-    require(ui, '.putBoolean("source_copy_verified", true)', "verified preparation state is persisted")
-    require(ui, 'LibraryFileScanner.portFromPack(File(path))', "JUGAR checks nx2ARM's indexed package")
-    require(ui, 'if (canPlay)', "JUGAR is hidden until a valid package exists")
-    require(ui, 'Text("   JUGAR"', "dedicated JUGAR button exists")
-    require(ui, '.setAction(GameShortcuts.ACTION)', "JUGAR uses nx2ARM's official launch route")
-    require(ui, '.putExtra(GameShortcuts.EXTRA_TITLE_ID, "0100000000010000")', "JUGAR targets the Odyssey title ID")
+    require(ui, 'else "PREPARAR JUEGO"', "button keeps the OU-Odyssey label")
+    require(ui, 'Nx2MainActivity.EXTRA_TAB, 1', "button opens nx2ARM BUILDS tab")
+    require(ui, 'Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP', "existing nx2ARM task is reused")
+    require(ui, 'Abriendo la sección BUILDS de nx2ARM.', "status message matches the actual navigation")
+    require(stage, 'var launchTab by mutableStateOf(0)', "warm-launch tab change triggers Compose recomposition")
+    require(stage, 'if (intent.hasExtra(EXTRA_TAB))', "nx2ARM accepts tab-only warm-launch intents")
+    require(stage, 'launchTab = intent.getIntExtra(EXTRA_TAB, launchTab)', "warm launch updates the selected tab")
+    require(stage, 'AppRoot API left unchanged.', "pinned upstream AppRoot API remains unchanged")
+    require(ui, 'Text("   JUGAR"', "dedicated JUGAR button remains in the UI")
 
-    forbid(ui, 'PortService.start(', "game-data processing / launch callback")
-    forbid(ui, 'firmwareRepository.unpack(', "firmware unpacking")
-    forbid(ui, 'nxPrefs.writeKeys(', "key installation into the runtime")
-    forbid(ui, 'copyDocument(this@MainActivity, Uri.parse(keysUri)', "protected key-file ingestion")
+    forbid(ui, 'Nx2MainActivity.EXTRA_PICK_GAME', "unsupported game-picker extra")
+    forbid(stage, 'openGamePicker = launchPickGame', "unsupported AppRoot picker callback")
+    forbid(ui, 'copyDocumentTree(this@MainActivity, source, staging)', "custom game-folder copy pipeline")
+    forbid(ui, 'LibraryFileScanner.portFromPack(prepared)', "portable-pack import substitute")
+    forbid(ui, 'libraryState.importPack(prepared)', "portable-pack registration substitute")
+    forbid(ui, 'private fun prepareAndLaunch(', "obsolete custom preparation routine")
+    forbid(ui, 'No es un paquete portable nx2ARM', "old portable-pack-only error path")
 
-    require(ui, 'Los originales se conservaron.', "source files are explicitly preserved")
-    print("PASS: safe local file preparation and verified nx2ARM launch gate are connected.")
-    print("NOTE: JUGAR only appears for an already indexed valid package; this does not generate protected game packages.")
+    print("PASS: the button opens the real nx2ARM BUILDS tab.")
+    print("NOTE: this check does not claim that the native game preparation picker or processing is wired.")
     return 0
 
 

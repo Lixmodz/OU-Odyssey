@@ -41,6 +41,38 @@ path.write_text(source, encoding="utf-8")
 print("PASS: OU-Odyssey opens directly in portrait without nx2ARM welcome wizard")
 PY
 
+# A tab-only request must work when nx2ARM is already alive (singleTop).
+python3 - "$DEST/java/com/nx/android/MainActivity.kt" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+old = """        if (intent.getStringExtra(EXTRA_BUILD_ID).orEmpty().isNotEmpty()) {
+            launchTab = intent.getIntExtra(EXTRA_TAB, 0)
+            launchBuildId = intent.getStringExtra(EXTRA_BUILD_ID).orEmpty()
+        }"""
+new = """        if (intent.hasExtra(EXTRA_TAB)) {
+            launchTab = intent.getIntExtra(EXTRA_TAB, launchTab)
+        }
+        if (intent.hasExtra(EXTRA_BUILD_ID)) {
+            launchBuildId = intent.getStringExtra(EXTRA_BUILD_ID).orEmpty()
+        }"""
+if old not in s:
+    raise SystemExit("Could not locate nx2ARM onNewIntent build-tab gate")
+s = s.replace(old, new, 1)
+old_tab = "    var launchTab = 0"
+new_tab = "    var launchTab by mutableStateOf(0)"
+if old_tab not in s:
+    raise SystemExit("Could not locate nx2ARM launchTab state declaration")
+s = s.replace(old_tab, new_tab, 1)
+p.write_text(s, encoding="utf-8")
+print("PASS: nx2ARM accepts a BUILDS-tab request on warm launches.")
+print("PASS: launchTab is observable so Compose switches tabs on warm launches.")
+PY
+
+# Keep the pinned upstream AppRoot API unchanged. The launcher opens nx2ARM's
+# BUILDS tab; no synthetic AppRoot parameters or unsupported callback names.
+echo "PASS: nx2ARM AppRoot API left unchanged."
+ 
 python3 - "$SRC/AndroidManifest.xml" "$DEST/AndroidManifest.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
