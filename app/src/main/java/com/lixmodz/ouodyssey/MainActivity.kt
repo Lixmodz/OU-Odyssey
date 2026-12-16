@@ -9,6 +9,7 @@ import com.nx.android.app.GameShortcuts
 import com.nx.android.appstate.PortState
 import com.nx.android.data.PrefsStore
 import com.nx.android.data.firmware.FirmwareRepository
+import com.nx.android.data.library.LibraryFileScanner
 import com.nx.android.domain.drivers.DriverRepository
 import com.nx.android.domain.environment.EnvironmentSetup
 import com.nx.android.domain.porting.PortPhase
@@ -79,6 +80,7 @@ private val RacingMuted = Color(0xFF9AA7B5)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private var odysseyPackReady by mutableStateOf(false)
     @Inject lateinit var environmentSetup: EnvironmentSetup
     @Inject lateinit var portState: PortState
     @Inject lateinit var nxPrefs: PrefsStore
@@ -109,6 +111,8 @@ class MainActivity : ComponentActivity() {
                     savedFirmware = prefs.getString("firmware_uri", null),
                     savedResolution = prefs.getString("resolution_mode", "720p") ?: "720p",
                     portState = portState,
+                    canPlay = odysseyPackReady,
+                    onPlay = { launchOdyssey() },
                     onSave = { key, value -> prefs.edit().putString(key, value).apply() },
                     onPrepare = { gameFolder, keysUri, resolutionMode, report -> prepareAndLaunch(gameFolder, keysUri, resolutionMode, report) }
                 )
@@ -198,6 +202,30 @@ class MainActivity : ComponentActivity() {
 
     @Volatile private var preparationRunning: Boolean = false
 
+    private fun refreshOdysseyPackState() {
+        val path = runCatching {
+            nxPrefs.json(PrefsStore.LIB_PACKS).optString("0100000000010000")
+        }.getOrDefault("")
+        val ported = if (path.isBlank()) null else
+            runCatching { LibraryFileScanner.portFromPack(File(path)) }.getOrNull()
+        odysseyPackReady = ported?.titleId?.equals("0100000000010000", ignoreCase = true) == true
+    }
+
+    private fun launchOdyssey() {
+        check(odysseyPackReady) { "nx2ARM todavía no detecta un paquete válido de Odyssey." }
+        startActivity(
+            Intent(this, Nx2MainActivity::class.java)
+                .setAction(GameShortcuts.ACTION)
+                .putExtra(GameShortcuts.EXTRA_TITLE_ID, "0100000000010000")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshOdysseyPackState()
+    }
+
 }
 
 @Composable
@@ -208,6 +236,8 @@ private fun OdysseyApp(
     savedFirmware: String?,
     savedResolution: String,
     portState: PortState,
+    canPlay: Boolean,
+    onPlay: () -> Unit,
     onSave: (String, String) -> Unit,
     onPrepare: (String, String, String, (String, Boolean) -> Unit) -> Unit
 ) {
@@ -349,6 +379,26 @@ private fun OdysseyApp(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26351B), contentColor = RacingLime)
                     ) {
                         Text(if (preparing) "PREPARANDO ARCHIVOS…" else "PREPARAR ARCHIVOS", fontWeight = FontWeight.Bold)
+                    }
+                    if (canPlay) {
+                        Button(
+                            onClick = onPlay,
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = RacingLime,
+                                contentColor = Color(0xFF17200A)
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Gamepad, contentDescription = null)
+                            Text("   JUGAR", fontWeight = FontWeight.ExtraBold)
+                        }
+                    } else {
+                        Text(
+                            "JUGAR aparecerá cuando nx2ARM detecte un paquete de Odyssey válido.",
+                            color = RacingMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
