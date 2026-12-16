@@ -168,7 +168,9 @@ def main() -> int:
     updated = updated.replace(BOX_ANCHOR, HOME + BOX_ANCHOR, 1)
     updated = updated.replace(CLOSE_ANCHOR,
         '                }\n            }\n            }\n            if (port.running || buildsViewModel.gameInfo.reading) {', 1)
-    checks = ["actions.onSetKeys(f.path)", "actions.onImportFirmware(f)", "onDrivers",
+    checks = ["OU-ODYSSEY", "SUPER MARIO ODYSSEY  ·  ANDROID", "TU JUEGO",
+              "FOLDER GAME", "PREPARAR JUEGO", "RECURSOS", "INICIO DIRECTO",
+              "actions.onSetKeys(f.path)", "actions.onImportFirmware(f)", "onDrivers",
               'Text("🔑   PROD KEYS"', 'Text("📦   FIRMWARE"', 'Text("🎮   DRIVER VULKAN"',
               'Text("Añadir"', "Arrangement.SpaceBetween",
               "actions.onRunByTitleId(titleId)", "chosenSource != null", "Tab.BUILDS.ordinal",
@@ -178,6 +180,8 @@ def main() -> int:
     if missing: raise SystemExit(f"home wiring validation failed: {missing}")
     if updated.count(TOPBAR) != 1 or updated.index(HEADER) > updated.index(TOPBAR):
         raise SystemExit("navigation validation failed: expected one original TopBar below OU-Odyssey header")
+    if updated.count(HEADER) != 1 or updated.count(MARKER) != 1:
+        raise SystemExit("branding validation failed: expected one OU-Odyssey header and one dedicated home")
     path.write_text(updated, encoding="utf-8")
     print("PASS: dedicated WAA-style portrait home wired to nx2ARM callbacks")
     return 0
