@@ -403,9 +403,9 @@ private fun OdysseyApp(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (folder != null) Icons.Rounded.CheckCircle else Icons.Rounded.FolderOpen, contentDescription = null, tint = if (folder != null) RacingLime else RacingMuted)
                         Text(if (folder != null) "Carpeta seleccionada y guardada" else "Selecciona la carpeta que contiene tu NSP o XCI", style = MaterialTheme.typography.bodySmall, color = RacingMuted)
+                    }
                     if (folder != null) {
                         Text(folderSummary, color = RacingMuted, style = MaterialTheme.typography.bodySmall)
-                    }
                     }
                 }
             }
