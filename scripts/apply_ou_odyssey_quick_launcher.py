@@ -108,7 +108,7 @@ HOME = """            // OU-ODYSSEY DEDICATED HOME
                                 }
                             }
                         },
-                        confirmButton = { TextButton(onClick = { showSources = false }) { Text("Cerrar") },
+                        confirmButton = { TextButton(onClick = { showSources = false }) { Text("Cerrar") } },
                     )
                 }
             } else {
