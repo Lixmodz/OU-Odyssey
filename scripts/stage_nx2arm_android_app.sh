@@ -18,8 +18,9 @@ mkdir -p "$DEST/java" "$DEST/res"
 cp -a "$SRC/java/." "$DEST/java/"
 cp -a "$SRC/res/." "$DEST/res/"
 
-# Apply a small OU-Odyssey launcher layer without replacing nx2ARM app state or navigation.
-python3 scripts/apply_ou_odyssey_quick_launcher.py "$DEST/java/com/nx/android/app/AppRoot.kt"
+# Install the independent WAA-style OU-Odyssey launcher activity.
+mkdir -p "$DEST/java/com/lixmodz/ouodyssey"
+cp app/src/main/java/com/lixmodz/ouodyssey/MainActivity.kt "$DEST/java/com/lixmodz/ouodyssey/MainActivity.kt"
 
 # OU-Odyssey is a single-game portrait launcher. Keep nx2ARM's runtime and permission
 # APIs, but replace its separate welcome wizard with the launcher's own resource flow.
@@ -55,35 +56,54 @@ if app is None:
     raise SystemExit("Upstream manifest has no application element")
 app.set(A + "label", "OU-Odyssey")
 
-main = None
+nx_main = None
 for activity in app.findall("activity"):
     name = activity.get(A + "name", "")
     if name in (".MainActivity", "com.nx.android.MainActivity"):
-        main = activity
+        nx_main = activity
         break
-if main is None:
-    raise SystemExit("Could not find nx2ARM MainActivity in upstream manifest")
+if nx_main is None:
+    raise SystemExit("Could not find nx2ARM MainActivity")
 
-# MainActivity is the real application shell. Keep its upstream launcher intent
-# and never point Android at a synthetic SetupActivity that is not in the source tree.
-main.set(A + "exported", "true")
-main.set(A + "label", "OU-Odyssey")
-actions = {
-    node.get(A + "name")
-    for node in main.findall("intent-filter/action")
-}
-categories = {
-    node.get(A + "name")
-    for node in main.findall("intent-filter/category")
-}
-if "android.intent.action.MAIN" not in actions:
-    raise SystemExit("nx2ARM MainActivity lost its MAIN launcher action")
-if "android.intent.category.LAUNCHER" not in categories:
-    raise SystemExit("nx2ARM MainActivity lost its LAUNCHER category")
+for filt in list(nx_main.findall("intent-filter")):
+    actions = {n.get(A + "name") for n in filt.findall("action")}
+    cats = {n.get(A + "name") for n in filt.findall("category")}
+    if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in cats:
+        nx_main.remove(filt)
+
+launcher_name = "com.lixmodz.ouodyssey.MainActivity"
+if not any(x.get(A + "name") == launcher_name for x in app.findall("activity")):
+    launcher = ET.SubElement(app, "activity")
+    launcher.set(A + "name", launcher_name)
+    launcher.set(A + "exported", "true")
+    launcher.set(A + "screenOrientation", "portrait")
+    launcher.set(A + "launchMode", "singleTop")
+    filt = ET.SubElement(launcher, "intent-filter")
+    action = ET.SubElement(filt, "action")
+    action.set(A + "name", "android.intent.action.MAIN")
+    category = ET.SubElement(filt, "category")
+    category.set(A + "name", "android.intent.category.LAUNCHER")
 
 ET.indent(tree, space="    ")
 tree.write(target, encoding="utf-8", xml_declaration=True)
 PY
 
+python3 - "$DEST/java/com/nx/android/PortService.kt" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+old = """            Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 1)
+                .putExtra(MainActivity.EXTRA_BUILD_ID, port.buildId)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),"""
+new = """            Intent(this, com.lixmodz.ouodyssey.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),"""
+if old in s:
+    s = s.replace(old, new, 1)
+elif "com.lixmodz.ouodyssey.MainActivity::class.java" not in s:
+    raise SystemExit("Could not locate nx2ARM build-notification tap target")
+p.write_text(s, encoding="utf-8")
+print("PASS: notifications return to OU-Odyssey's own home.")
+PY
+
 echo "PASS: nx2ARM Java/Kotlin sources and resources staged."
-echo "PASS: real nx2ARM MainActivity remains the exported OU-Odyssey launcher."
+echo "PASS: dedicated OU-Odyssey MainActivity is the exported portrait launcher; nx2ARM remains the runtime host."
